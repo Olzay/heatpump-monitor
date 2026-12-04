@@ -19,6 +19,8 @@ import { RefreshCw, Flame, Info, Clock, Database } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import ElectricityCosts from "./ElectricityCosts";
 import EfficiencyInsights from "./EfficiencyInsights";
+import FuturePredictions from "./FuturePredictions";
+import { getOctopusCredentials } from "@/lib/credentials";
 
 interface ReportData {
   monthly: Array<{
@@ -27,6 +29,7 @@ interface ReportData {
     dhw: number | null;
     hdd: number | null;
     heating_per_hdd: number | null;
+    avg_temp: number | null;
   }>;
   daily: Array<{
     date: string;
@@ -222,6 +225,7 @@ export default function Dashboard({
     month: format(parseISO(m.month + "-01"), "MMM"),
     heating: m.heating ?? 0,
     dhw: m.dhw ?? 0,
+    avgTemp: m.avg_temp,
   }));
 
   const tempChart = readings.map((r) => {
@@ -231,6 +235,7 @@ export default function Dashboard({
       outdoor: r.outdoor_c,
       room: r.room_c,
       flow: r.leaving_water_c,
+      tank: r.tank_c,
     };
   });
 
@@ -620,6 +625,63 @@ export default function Dashboard({
           </Card>
         </div>
 
+        {/* Electricity Costs - Primary insight */}
+        <div style={{ marginBottom: 24 }}>
+          <ElectricityCosts hasEnoughData={hasEnoughData} />
+        </div>
+
+        {/* Efficiency Insights */}
+        <div style={{ marginBottom: 24 }}>
+          <EfficiencyInsights
+            avgFlowTemp={avgFlowTemp}
+            avgOutdoorTemp={
+              heatingCurveData.length > 0
+                ? Math.round(
+                    (heatingCurveData.reduce(
+                      (sum, d) => sum + (d.avgOutdoor || 0),
+                      0,
+                    ) /
+                      heatingCurveData.filter((d) => d.avgOutdoor !== null)
+                        .length) *
+                      10,
+                  ) / 10
+                : null
+            }
+            avgCOP={avgCOP}
+            dailyEnergy={daily}
+          />
+        </div>
+
+        {/* Future Cost Predictions */}
+        <div style={{ marginBottom: 24 }}>
+          <FuturePredictions
+            lastYearHeatingKwh={stats.totalHeating}
+            lastYearAvgTemp={
+              heatingCurveData.length > 0
+                ? Math.round(
+                    (heatingCurveData.reduce(
+                      (sum, d) => sum + (d.avgOutdoor || 0),
+                      0,
+                    ) /
+                      heatingCurveData.filter((d) => d.avgOutdoor !== null)
+                        .length) *
+                      10,
+                  ) / 10
+                : null
+            }
+            currentRates={(() => {
+              const creds = getOctopusCredentials();
+              if (!creds?.peakRate || !creds?.offPeakRate) return null;
+              return {
+                peakRate: creds.peakRate,
+                offPeakRate: creds.offPeakRate,
+                offPeakPercentage: 50, // Estimate - could be refined with actual consumption data
+              };
+            })()}
+            monthlyData={monthly}
+          />
+        </div>
+
         {/* Charts */}
         <div
           style={{
@@ -633,7 +695,7 @@ export default function Dashboard({
           <Card>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <CardLabel>Temperature History (24h)</CardLabel>
-              <InfoTooltip text="Shows outdoor, room, and flow temperatures over the last 24 hours. Flow temp is the water temperature leaving the heat pump." />
+              <InfoTooltip text="Shows outdoor, room, flow, and tank temperatures over the last 24 hours. Flow temp is the water leaving the heat pump. Tank is your hot water cylinder." />
             </div>
             <div style={{ height: 200, marginTop: 16 }}>
               <ResponsiveContainer width="100%" height="100%">
@@ -680,6 +742,14 @@ export default function Dashboard({
                     strokeWidth={2}
                     dot={false}
                     name="Flow"
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="tank"
+                    stroke="#3b82f6"
+                    strokeWidth={2}
+                    dot={false}
+                    name="Tank"
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -879,33 +949,6 @@ export default function Dashboard({
             </div>
           </div>
         </Card>
-
-        {/* Electricity Costs */}
-        <div style={{ marginBottom: 24 }}>
-          <ElectricityCosts hasEnoughData={hasEnoughData} />
-        </div>
-
-        {/* Efficiency Insights */}
-        <div style={{ marginBottom: 24 }}>
-          <EfficiencyInsights
-            avgFlowTemp={avgFlowTemp}
-            avgOutdoorTemp={
-              heatingCurveData.length > 0
-                ? Math.round(
-                    (heatingCurveData.reduce(
-                      (sum, d) => sum + (d.avgOutdoor || 0),
-                      0,
-                    ) /
-                      heatingCurveData.filter((d) => d.avgOutdoor !== null)
-                        .length) *
-                      10,
-                  ) / 10
-                : null
-            }
-            avgCOP={avgCOP}
-            dailyEnergy={daily}
-          />
-        </div>
 
         {/* Heating Curve Analysis */}
         <Card style={{ marginBottom: 24 }}>
@@ -1224,11 +1267,11 @@ export default function Dashboard({
         <Card style={{ marginBottom: 24 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <CardLabel>Monthly Energy Trends</CardLabel>
-            <InfoTooltip text="Monthly total energy usage. Expect higher in winter months when heating demand is greatest." />
+            <InfoTooltip text="Monthly total energy usage alongside average outdoor temperature. Energy rises as temperature drops in winter." />
           </div>
           <div style={{ height: 220, marginTop: 16 }}>
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={monthlyChart}>
+              <ComposedChart data={monthlyChart}>
                 <XAxis
                   dataKey="month"
                   tick={{ fontSize: 11, fill: "#666" }}
@@ -1236,9 +1279,22 @@ export default function Dashboard({
                   tickLine={false}
                 />
                 <YAxis
+                  yAxisId="kwh"
                   tick={{ fontSize: 11, fill: "#666" }}
                   axisLine={false}
                   tickLine={false}
+                  width={40}
+                  unit=" kWh"
+                />
+                <YAxis
+                  yAxisId="temp"
+                  orientation="right"
+                  tick={{ fontSize: 11, fill: "#06b6d4" }}
+                  axisLine={false}
+                  tickLine={false}
+                  domain={[-5, 25]}
+                  width={35}
+                  unit="°C"
                 />
                 <Tooltip
                   contentStyle={{
@@ -1246,8 +1302,14 @@ export default function Dashboard({
                     border: "1px solid #333",
                     borderRadius: 8,
                   }}
+                  formatter={(value, name) => {
+                    if (name === "Avg Temp")
+                      return value != null ? [`${value}°C`, name] : ["—", name];
+                    return [value, name];
+                  }}
                 />
                 <Area
+                  yAxisId="kwh"
                   type="monotone"
                   dataKey="heating"
                   fill="#f97316"
@@ -1257,6 +1319,7 @@ export default function Dashboard({
                   name="Heating"
                 />
                 <Area
+                  yAxisId="kwh"
                   type="monotone"
                   dataKey="dhw"
                   fill="#3b82f6"
@@ -1265,8 +1328,61 @@ export default function Dashboard({
                   strokeWidth={2}
                   name="Hot Water"
                 />
-              </AreaChart>
+                <Line
+                  yAxisId="temp"
+                  type="monotone"
+                  dataKey="avgTemp"
+                  stroke="#06b6d4"
+                  strokeWidth={2}
+                  dot={{ r: 3, fill: "#06b6d4" }}
+                  name="Avg Temp"
+                  connectNulls
+                />
+              </ComposedChart>
             </ResponsiveContainer>
+          </div>
+          <div
+            style={{
+              display: "flex",
+              gap: 20,
+              marginTop: 8,
+              fontSize: 12,
+              justifyContent: "center",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <div
+                style={{
+                  width: 12,
+                  height: 12,
+                  background: "#f97316",
+                  borderRadius: 2,
+                }}
+              />
+              <span style={{ color: "#888" }}>Heating</span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <div
+                style={{
+                  width: 12,
+                  height: 12,
+                  background: "#3b82f6",
+                  borderRadius: 2,
+                }}
+              />
+              <span style={{ color: "#888" }}>Hot Water</span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <div
+                style={{
+                  width: 14,
+                  height: 3,
+                  background: "#06b6d4",
+                  borderRadius: 2,
+                }}
+              />
+              <span style={{ color: "#888" }}>Avg Temp</span>
+            </div>
           </div>
         </Card>
 
@@ -1278,7 +1394,7 @@ export default function Dashboard({
           <Card>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <CardLabel>Daily Breakdown</CardLabel>
-              <InfoTooltip text="Eff. = kWh per Heating Degree Day. Lower is more efficient. Days with no heating demand may show unusual values." />
+              <InfoTooltip text="Eff. = kWh per degree of heat demand. Lower is more efficient. Days with no heating demand may show unusual values." />
             </div>
             <div style={{ marginTop: 12, maxHeight: 300, overflowY: "auto" }}>
               <table
@@ -1392,7 +1508,7 @@ export default function Dashboard({
           <Card>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <CardLabel>Monthly Breakdown</CardLabel>
-              <InfoTooltip text="HDD = Heating Degree Days, a measure of how cold the month was. Higher HDD = colder month = more heating needed." />
+              <InfoTooltip text="Avg Temp = average outdoor temperature. Heat Demand = total temperature gap to overcome (colder = higher). Eff. = kWh per degree of demand (lower is better)." />
             </div>
             <div style={{ marginTop: 12, maxHeight: 300, overflowY: "auto" }}>
               <table
@@ -1442,7 +1558,17 @@ export default function Dashboard({
                         fontWeight: 500,
                       }}
                     >
-                      HDD
+                      Avg Temp
+                    </th>
+                    <th
+                      style={{
+                        textAlign: "right",
+                        padding: "8px 0",
+                        color: "#888",
+                        fontWeight: 500,
+                      }}
+                    >
+                      Heat Demand
                     </th>
                     <th
                       style={{
@@ -1487,6 +1613,15 @@ export default function Dashboard({
                         style={{
                           padding: "10px 0",
                           textAlign: "right",
+                          color: "#06b6d4",
+                        }}
+                      >
+                        {row.avg_temp != null ? `${row.avg_temp}°C` : "—"}
+                      </td>
+                      <td
+                        style={{
+                          padding: "10px 0",
+                          textAlign: "right",
                           color: "#888",
                         }}
                       >
@@ -1512,7 +1647,7 @@ export default function Dashboard({
             fontSize: 12,
           }}
         >
-          HDD = Heating Degree Days (base 15.5°C) · Lower kWh/HDD = more
+          Heat Demand = temperature gap × days (base 15.5°C) · Lower Eff. = more
           efficient
         </footer>
       </main>
