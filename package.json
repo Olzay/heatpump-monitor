@@ -1,0 +1,25 @@
+{
+  "name": "daikin-monitor",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.6"
+  },
+  "scripts": {
+    "auth": "node --env-file=.env daikin.mjs auth",
+    "auth:manual": "node --env-file=.env daikin.mjs auth --manual",
+    "snapshot": "node --env-file=.env daikin.mjs snapshot",
+    "redact": "node daikin.mjs redact",
+    "poll": "node --env-file=.env daikin.mjs poll",
+    "poll:loop": "node --env-file=.env daikin.mjs poll --loop 15",
+    "weather": "node --env-file=.env daikin.mjs weather",
+    "report": "node --env-file=.env daikin.mjs report",
+    "web": "npm run dev --prefix web",
+    "web:build": "npm run build --prefix web",
+    "web:start": "npm run start --prefix web"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.0.0"
+  }
+}

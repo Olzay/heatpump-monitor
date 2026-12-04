@@ -1,0 +1,11 @@
+.env
+data/
+node_modules/
+
+# Next.js
+web/.next/
+web/node_modules/
+web/out/
+
+# OS files
+.DS_Store
