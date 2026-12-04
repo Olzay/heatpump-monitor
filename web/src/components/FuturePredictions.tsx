@@ -19,6 +19,7 @@ import {
   Legend,
 } from "recharts";
 import { getLocation } from "@/lib/credentials";
+import { useIsMobile } from "@/lib/useIsMobile";
 
 interface FuturePredictionsProps {
   // Historical data for predictions
@@ -130,6 +131,7 @@ export default function FuturePredictions({
   const [tempChange, setTempChange] = useState(0); // degrees
   const [forecast, setForecast] = useState<SeasonalForecast | null>(null);
   const [loadingForecast, setLoadingForecast] = useState(true);
+  const isMobile = useIsMobile();
 
   // Fetch seasonal forecast on mount
   useEffect(() => {
@@ -318,8 +320,10 @@ export default function FuturePredictions({
       <div
         style={{
           display: "flex",
-          alignItems: "center",
+          alignItems: isMobile ? "flex-start" : "center",
+          flexDirection: isMobile ? "column" : "row",
           justifyContent: "space-between",
+          gap: isMobile ? 12 : 0,
           marginBottom: 16,
         }}
       >
@@ -396,7 +400,7 @@ export default function FuturePredictions({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "1fr 1fr",
+          gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
           gap: 16,
           marginBottom: 20,
         }}
@@ -634,9 +638,9 @@ export default function FuturePredictions({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "1fr 1fr 1fr",
-          gap: 16,
-          padding: 16,
+          gridTemplateColumns: isMobile ? "1fr auto 1fr" : "1fr 1fr 1fr",
+          gap: isMobile ? 8 : 16,
+          padding: isMobile ? 12 : 16,
           background: "#0a0a0a",
           borderRadius: 8,
         }}
@@ -646,7 +650,13 @@ export default function FuturePredictions({
           <div style={{ fontSize: 11, color: "#666", marginBottom: 4 }}>
             Last 12 Months
           </div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: "#888" }}>
+          <div
+            style={{
+              fontSize: isMobile ? 20 : 24,
+              fontWeight: 700,
+              color: "#888",
+            }}
+          >
             £{currentCost.toFixed(0)}
           </div>
           <div style={{ fontSize: 11, color: "#555" }}>
@@ -661,13 +671,13 @@ export default function FuturePredictions({
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            gap: 4,
+            gap: 2,
           }}
         >
           <TrendingUp
             style={{
-              width: 32,
-              height: 32,
+              width: isMobile ? 24 : 32,
+              height: isMobile ? 24 : 32,
               color:
                 costDifference > 0
                   ? "#ef4444"
@@ -681,7 +691,7 @@ export default function FuturePredictions({
             <>
               <div
                 style={{
-                  fontSize: 14,
+                  fontSize: isMobile ? 12 : 14,
                   fontWeight: 600,
                   color: costDifference > 0 ? "#ef4444" : "#22c55e",
                 }}
@@ -691,7 +701,7 @@ export default function FuturePredictions({
               </div>
               <div
                 style={{
-                  fontSize: 11,
+                  fontSize: isMobile ? 10 : 11,
                   color: "#666",
                 }}
               >
@@ -709,7 +719,7 @@ export default function FuturePredictions({
           </div>
           <div
             style={{
-              fontSize: 24,
+              fontSize: isMobile ? 20 : 24,
               fontWeight: 700,
               color:
                 costDifference > 0

@@ -21,6 +21,7 @@ import ElectricityCosts from "./ElectricityCosts";
 import EfficiencyInsights from "./EfficiencyInsights";
 import FuturePredictions from "./FuturePredictions";
 import { getOctopusCredentials } from "@/lib/credentials";
+import { useIsMobile } from "@/lib/useIsMobile";
 
 interface ReportData {
   monthly: Array<{
@@ -98,6 +99,7 @@ export default function Dashboard({
   const [curveView, setCurveView] = useState<"hourly" | "daily" | "weekly">(
     "hourly",
   );
+  const isMobile = useIsMobile();
 
   const fetchData = useCallback(async () => {
     // Check for client-injected data first
@@ -491,14 +493,19 @@ export default function Dashboard({
 
   return (
     <div
-      style={{ minHeight: "100vh", background: "#0a0a0a", color: "#e5e5e5" }}
+      style={{
+        minHeight: "100vh",
+        background: "#0a0a0a",
+        color: "#e5e5e5",
+        overflowX: "hidden",
+      }}
     >
       {/* Header */}
       <header
         style={{
           background: "#111",
           borderBottom: "1px solid #222",
-          padding: "16px 24px",
+          padding: isMobile ? "12px 16px" : "16px 24px",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
@@ -540,13 +547,20 @@ export default function Dashboard({
         readingCount={stats.readingCount}
       />
 
-      <main style={{ padding: 24, maxWidth: 1400, margin: "0 auto" }}>
+      <main
+        style={{
+          padding: isMobile ? 12 : 24,
+          maxWidth: 1400,
+          margin: "0 auto",
+          overflowX: "hidden",
+        }}
+      >
         {/* Current Status Row */}
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-            gap: 16,
+            gridTemplateColumns: `repeat(auto-fit, minmax(${isMobile ? "140px" : "200px"}, 1fr))`,
+            gap: isMobile ? 8 : 16,
             marginBottom: 24,
           }}
         >
@@ -594,8 +608,8 @@ export default function Dashboard({
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-            gap: 16,
+            gridTemplateColumns: `repeat(auto-fit, minmax(${isMobile ? "100px" : "180px"}, 1fr))`,
+            gap: isMobile ? 8 : 16,
             marginBottom: 24,
           }}
         >
@@ -686,7 +700,7 @@ export default function Dashboard({
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "1fr 1fr",
+            gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
             gap: 16,
             marginBottom: 24,
           }}
@@ -806,8 +820,10 @@ export default function Dashboard({
           <div
             style={{
               display: "flex",
+              flexDirection: isMobile ? "column" : "row",
               justifyContent: "space-between",
-              alignItems: "flex-start",
+              alignItems: isMobile ? "stretch" : "flex-start",
+              gap: isMobile ? 8 : 0,
               marginBottom: 16,
             }}
           >
@@ -817,11 +833,21 @@ export default function Dashboard({
                 text={`Shows your daily energy consumption (kWh) alongside outdoor temperature.\n\nColder days need more heating, so you'll see the orange heating area rise when the cyan temperature line drops.`}
               />
             </div>
-            <div style={{ display: "flex", gap: 24, textAlign: "right" }}>
+            <div
+              style={{
+                display: "flex",
+                gap: 24,
+                textAlign: isMobile ? "left" : "right",
+              }}
+            >
               <div>
                 <div style={{ fontSize: 11, color: "#666" }}>14-Day Total</div>
                 <div
-                  style={{ fontSize: 28, fontWeight: 700, color: "#f97316" }}
+                  style={{
+                    fontSize: isMobile ? 20 : 28,
+                    fontWeight: 700,
+                    color: "#f97316",
+                  }}
                 >
                   {totalPeriodEnergy}
                   <span
@@ -835,31 +861,32 @@ export default function Dashboard({
             </div>
           </div>
 
-          <div style={{ height: 220 }}>
+          <div style={{ height: isMobile ? 180 : 220 }}>
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={energyChartData}>
                 <XAxis
                   dataKey="date"
-                  tick={{ fontSize: 11, fill: "#666" }}
+                  tick={{ fontSize: isMobile ? 9 : 11, fill: "#666" }}
                   axisLine={false}
                   tickLine={false}
+                  interval={isMobile ? "preserveStartEnd" : 0}
                 />
                 <YAxis
                   yAxisId="kwh"
-                  tick={{ fontSize: 11, fill: "#666" }}
+                  tick={{ fontSize: isMobile ? 9 : 11, fill: "#666" }}
                   axisLine={false}
                   tickLine={false}
-                  width={35}
+                  width={isMobile ? 30 : 35}
                   unit=" kWh"
                 />
                 <YAxis
                   yAxisId="temp"
                   orientation="right"
-                  tick={{ fontSize: 11, fill: "#06b6d4" }}
+                  tick={{ fontSize: isMobile ? 9 : 11, fill: "#06b6d4" }}
                   axisLine={false}
                   tickLine={false}
                   domain={[-5, 20]}
-                  width={35}
+                  width={isMobile ? 28 : 35}
                   unit="°C"
                 />
                 <Tooltip
@@ -878,7 +905,7 @@ export default function Dashboard({
                   fillOpacity={0.2}
                   stroke="#f97316"
                   strokeWidth={2}
-                  dot={{ r: 3, fill: "#f97316" }}
+                  dot={isMobile ? false : { r: 3, fill: "#f97316" }}
                   name="Heating"
                 />
                 <Area
@@ -889,7 +916,7 @@ export default function Dashboard({
                   fillOpacity={0.2}
                   stroke="#3b82f6"
                   strokeWidth={2}
-                  dot={{ r: 3, fill: "#3b82f6" }}
+                  dot={isMobile ? false : { r: 3, fill: "#3b82f6" }}
                   name="Hot Water"
                 />
                 <Line
@@ -898,7 +925,7 @@ export default function Dashboard({
                   dataKey="outdoor"
                   stroke="#06b6d4"
                   strokeWidth={2}
-                  dot={{ r: 3, fill: "#06b6d4" }}
+                  dot={isMobile ? false : { r: 3, fill: "#06b6d4" }}
                   name="Outdoor °C"
                 />
               </ComposedChart>
@@ -955,18 +982,35 @@ export default function Dashboard({
           <div
             style={{
               display: "flex",
+              flexDirection: isMobile ? "column" : "row",
               justifyContent: "space-between",
-              alignItems: "flex-start",
+              alignItems: isMobile ? "stretch" : "flex-start",
+              gap: isMobile ? 12 : 0,
               marginBottom: 16,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                flexWrap: "wrap",
+              }}
+            >
               <CardLabel>Heating Curve Analysis</CardLabel>
               <InfoTooltip
                 text={`Shows flow temp, outdoor temp, and estimated COP over time.\n\nCOP (Coefficient of Performance) is estimated from the temperature lift (flow - outdoor). Lower flow temps = smaller lift = better COP.\n\nThe purple line shows estimated COP based on thermodynamics. Values above 3 (dashed line) are good.\n\n⚠️ COP shown is a rough estimate based on Carnot efficiency (35% factor). Actual COP depends on your specific unit, installation, and operating conditions. For accurate COP, you'd need to measure heat output directly.\n\nTip: If your room stays comfortable, try lowering your heating curve to improve efficiency.`}
               />
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: isMobile ? 8 : 16,
+                justifyContent: isMobile ? "space-between" : "flex-end",
+                flexWrap: "wrap",
+              }}
+            >
               {/* View Toggle */}
               <div style={{ display: "flex", gap: 4 }}>
                 {(["hourly", "daily", "weekly"] as const).map((view) => (
@@ -974,7 +1018,7 @@ export default function Dashboard({
                     key={view}
                     onClick={() => setCurveView(view)}
                     style={{
-                      padding: "4px 10px",
+                      padding: isMobile ? "4px 8px" : "4px 10px",
                       fontSize: 11,
                       fontWeight: 500,
                       background: curveView === view ? "#333" : "transparent",
@@ -989,13 +1033,13 @@ export default function Dashboard({
                   </button>
                 ))}
               </div>
-              <div style={{ display: "flex", gap: 20 }}>
+              <div style={{ display: "flex", gap: isMobile ? 12 : 20 }}>
                 {hasEnoughData && avgCOP && (
                   <div style={{ textAlign: "right" }}>
-                    <div style={{ fontSize: 11, color: "#666" }}>Est. COP</div>
+                    <div style={{ fontSize: 10, color: "#666" }}>Est. COP</div>
                     <div
                       style={{
-                        fontSize: 28,
+                        fontSize: isMobile ? 20 : 28,
                         fontWeight: 700,
                         color:
                           avgCOP >= 4.5
@@ -1013,10 +1057,10 @@ export default function Dashboard({
                 )}
                 {hasEnoughData && avgFlowTemp && (
                   <div style={{ textAlign: "right" }}>
-                    <div style={{ fontSize: 11, color: "#666" }}>Avg Flow</div>
+                    <div style={{ fontSize: 10, color: "#666" }}>Avg Flow</div>
                     <div
                       style={{
-                        fontSize: 28,
+                        fontSize: isMobile ? 20 : 28,
                         fontWeight: 700,
                         color:
                           avgFlowTemp <= 35
@@ -1099,30 +1143,37 @@ export default function Dashboard({
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={heatingCurveData}>
+                <ComposedChart
+                  data={
+                    isMobile && curveView === "hourly"
+                      ? heatingCurveData.filter((_, i) => i % 2 === 0)
+                      : heatingCurveData
+                  }
+                >
                   <XAxis
                     dataKey="label"
-                    tick={{ fontSize: 11, fill: "#666" }}
+                    tick={{ fontSize: isMobile ? 9 : 11, fill: "#666" }}
                     axisLine={false}
                     tickLine={false}
+                    interval={isMobile ? "preserveStartEnd" : 0}
                   />
                   <YAxis
                     yAxisId="temp"
-                    tick={{ fontSize: 11, fill: "#666" }}
+                    tick={{ fontSize: isMobile ? 9 : 11, fill: "#666" }}
                     axisLine={false}
                     tickLine={false}
                     domain={[0, 50]}
-                    width={35}
+                    width={isMobile ? 30 : 35}
                     unit="°C"
                   />
                   <YAxis
                     yAxisId="cop"
                     orientation="right"
-                    tick={{ fontSize: 11, fill: "#a855f7" }}
+                    tick={{ fontSize: isMobile ? 9 : 11, fill: "#a855f7" }}
                     axisLine={false}
                     tickLine={false}
                     domain={[0, 8]}
-                    width={30}
+                    width={isMobile ? 24 : 30}
                   />
                   <Tooltip
                     contentStyle={{
@@ -1146,7 +1197,7 @@ export default function Dashboard({
                     fillOpacity={0.2}
                     stroke="#f97316"
                     strokeWidth={2}
-                    dot={{ r: 3, fill: "#f97316" }}
+                    dot={isMobile ? false : { r: 3, fill: "#f97316" }}
                     name="Flow Temp"
                   />
                   <Line
@@ -1155,7 +1206,7 @@ export default function Dashboard({
                     dataKey="avgOutdoor"
                     stroke="#06b6d4"
                     strokeWidth={2}
-                    dot={{ r: 3, fill: "#06b6d4" }}
+                    dot={isMobile ? false : { r: 3, fill: "#06b6d4" }}
                     name="Outdoor Temp"
                   />
                   <Line
@@ -1165,7 +1216,7 @@ export default function Dashboard({
                     stroke="#22c55e"
                     strokeWidth={2}
                     strokeDasharray="4 2"
-                    dot={{ r: 2, fill: "#22c55e" }}
+                    dot={isMobile ? false : { r: 2, fill: "#22c55e" }}
                     name="Room Temp"
                   />
                   {curveView === "hourly" && (
@@ -1186,7 +1237,7 @@ export default function Dashboard({
                     dataKey="cop"
                     stroke="#a855f7"
                     strokeWidth={2.5}
-                    dot={{ r: 4, fill: "#a855f7" }}
+                    dot={isMobile ? false : { r: 4, fill: "#a855f7" }}
                     name="Est. COP"
                   />
                 </ComposedChart>
@@ -1388,7 +1439,11 @@ export default function Dashboard({
 
         {/* Tables */}
         <div
-          style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}
+          style={{
+            display: "grid",
+            gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
+            gap: 16,
+          }}
         >
           {/* Daily Table */}
           <Card>
@@ -1396,12 +1451,20 @@ export default function Dashboard({
               <CardLabel>Daily Breakdown</CardLabel>
               <InfoTooltip text="Eff. = kWh per degree of heat demand. Lower is more efficient. Days with no heating demand may show unusual values." />
             </div>
-            <div style={{ marginTop: 12, maxHeight: 300, overflowY: "auto" }}>
+            <div
+              style={{
+                marginTop: 12,
+                maxHeight: 300,
+                overflowY: "auto",
+                overflowX: "auto",
+              }}
+            >
               <table
                 style={{
                   width: "100%",
-                  fontSize: 13,
+                  fontSize: isMobile ? 11 : 13,
                   borderCollapse: "collapse",
+                  minWidth: isMobile ? 350 : undefined,
                 }}
               >
                 <thead>
@@ -1510,12 +1573,20 @@ export default function Dashboard({
               <CardLabel>Monthly Breakdown</CardLabel>
               <InfoTooltip text="Avg Temp = average outdoor temperature. Heat Demand = total temperature gap to overcome (colder = higher). Eff. = kWh per degree of demand (lower is better)." />
             </div>
-            <div style={{ marginTop: 12, maxHeight: 300, overflowY: "auto" }}>
+            <div
+              style={{
+                marginTop: 12,
+                maxHeight: 300,
+                overflowY: "auto",
+                overflowX: "auto",
+              }}
+            >
               <table
                 style={{
                   width: "100%",
-                  fontSize: 13,
+                  fontSize: isMobile ? 11 : 13,
                   borderCollapse: "collapse",
+                  minWidth: isMobile ? 350 : undefined,
                 }}
               >
                 <thead>
@@ -1672,8 +1743,10 @@ function Card({
         background: "#111",
         border: "1px solid #222",
         borderRadius: 12,
-        padding: 20,
+        padding: 16,
         borderTop: accent ? `3px solid ${accent}` : undefined,
+        overflow: "hidden",
+        minWidth: 0,
         ...style,
       }}
     >
@@ -1708,9 +1781,17 @@ function BigNumber({
 }) {
   return (
     <div
-      style={{ display: "flex", alignItems: "baseline", gap: 4, marginTop: 8 }}
+      style={{
+        display: "flex",
+        alignItems: "baseline",
+        gap: 4,
+        marginTop: 8,
+        flexWrap: "wrap",
+      }}
     >
-      <span style={{ fontSize: 32, fontWeight: 600, color }}>
+      <span
+        style={{ fontSize: "clamp(20px, 5vw, 32px)", fontWeight: 600, color }}
+      >
         {value ?? "—"}
       </span>
       <span style={{ fontSize: 14, color: "#666" }}>{unit}</span>
@@ -1855,13 +1936,15 @@ function SyncStatusBar({
       style={{
         background: "#0d0d0d",
         borderBottom: "1px solid #222",
-        padding: "8px 24px",
+        padding: "8px 12px",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        gap: 32,
-        fontSize: 12,
+        gap: 12,
+        fontSize: 11,
         color: "#666",
+        flexWrap: "wrap",
+        overflowX: "hidden",
       }}
     >
       {/* Data Age Indicator */}
@@ -1873,7 +1956,14 @@ function SyncStatusBar({
         </span>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          flexWrap: "wrap",
+        }}
+      >
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <div
             style={{
@@ -1931,6 +2021,7 @@ function InfoTooltip({ text }: { text: string }) {
       style={{ position: "relative", display: "inline-block" }}
       onMouseEnter={() => setShow(true)}
       onMouseLeave={() => setShow(false)}
+      onClick={() => setShow(!show)}
     >
       <Info
         style={{
@@ -1943,25 +2034,56 @@ function InfoTooltip({ text }: { text: string }) {
       {show && (
         <div
           style={{
-            position: "absolute",
-            top: "100%",
-            left: 0,
-            marginTop: 8,
-            padding: 12,
+            position: "fixed",
+            top: "50%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            padding: 16,
             background: "#1a1a1a",
             border: "1px solid #333",
-            borderRadius: 8,
-            fontSize: 12,
+            borderRadius: 12,
+            fontSize: 13,
             color: "#ccc",
             whiteSpace: "pre-line",
-            lineHeight: 1.5,
-            width: 280,
-            zIndex: 1000,
-            boxShadow: "0 4px 12px rgba(0,0,0,0.5)",
+            lineHeight: 1.6,
+            width: "min(320px, calc(100vw - 32px))",
+            maxHeight: "80vh",
+            overflowY: "auto",
+            zIndex: 1001,
+            boxShadow: "0 8px 32px rgba(0,0,0,0.6)",
           }}
+          onClick={(e) => e.stopPropagation()}
         >
           {text}
+          <button
+            onClick={() => setShow(false)}
+            style={{
+              display: "block",
+              marginTop: 12,
+              padding: "8px 16px",
+              background: "#333",
+              border: "none",
+              borderRadius: 6,
+              color: "#fff",
+              fontSize: 12,
+              cursor: "pointer",
+              width: "100%",
+            }}
+          >
+            Close
+          </button>
         </div>
+      )}
+      {show && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.5)",
+            zIndex: 1000,
+          }}
+          onClick={() => setShow(false)}
+        />
       )}
     </div>
   );

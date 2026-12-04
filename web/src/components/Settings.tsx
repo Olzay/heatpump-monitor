@@ -67,6 +67,15 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
   } | null>(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
+  // Lock body scroll when modal is open
+  useEffect(() => {
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, []);
+
   useEffect(() => {
     const creds = getCredentials();
     if (creds) setCredentials(creds);
@@ -297,10 +306,13 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
         inset: 0,
         background: "rgba(0, 0, 0, 0.8)",
         display: "flex",
-        alignItems: "center",
+        alignItems: "flex-start",
         justifyContent: "center",
         zIndex: 1000,
-        padding: 20,
+        padding: 16,
+        paddingTop: "max(16px, env(safe-area-inset-top))",
+        paddingBottom: "max(16px, env(safe-area-inset-bottom))",
+        overflowY: "auto",
       }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
@@ -311,18 +323,25 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
           borderRadius: 16,
           width: "100%",
           maxWidth: 500,
-          maxHeight: "90vh",
-          overflow: "auto",
+          maxHeight:
+            "calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))",
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+          marginTop: 16,
+          marginBottom: 16,
         }}
       >
-        {/* Header */}
+        {/* Header - sticky */}
         <div
           style={{
-            padding: "20px 24px",
+            padding: "16px 20px",
             borderBottom: "1px solid #222",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
+            background: "#111",
+            flexShrink: 0,
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -341,19 +360,24 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
           <button
             onClick={onClose}
             style={{
-              background: "none",
+              background: "#222",
               border: "none",
-              color: "#666",
-              fontSize: 24,
+              color: "#aaa",
+              fontSize: 20,
               cursor: "pointer",
-              padding: 4,
+              padding: "4px 10px",
+              borderRadius: 6,
+              lineHeight: 1,
             }}
           >
             ×
           </button>
         </div>
 
-        <div style={{ padding: 24, overflow: "hidden" }}>
+        {/* Scrollable content */}
+        <div
+          style={{ padding: 20, paddingBottom: 32, overflowY: "auto", flex: 1 }}
+        >
           {/* Message */}
           {message && (
             <div

@@ -27,6 +27,7 @@ import {
   getRecentConsumption,
   type ConsumptionReading,
 } from "@/lib/octopus-client";
+import { useIsMobile } from "@/lib/useIsMobile";
 
 // Fallback rates if API fetch fails
 const DEFAULT_CHEAP_RATE = 7.62;
@@ -67,6 +68,7 @@ export default function ElectricityCosts({
     offPeakRate: DEFAULT_CHEAP_RATE,
     fromApi: false,
   });
+  const isMobile = useIsMobile();
 
   // Load data on mount
   useEffect(() => {
@@ -380,8 +382,10 @@ export default function ElectricityCosts({
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(4, 1fr)",
-              gap: 12,
+              gridTemplateColumns: isMobile
+                ? "repeat(2, 1fr)"
+                : "repeat(4, 1fr)",
+              gap: isMobile ? 8 : 12,
               marginBottom: 20,
             }}
           >
@@ -562,7 +566,8 @@ function Card({
         background: "#111",
         border: "1px solid #222",
         borderRadius: 12,
-        padding: 20,
+        padding: 16,
+        overflow: "hidden",
         ...style,
       }}
     >
