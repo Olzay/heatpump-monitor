@@ -240,21 +240,23 @@ export async function fetchAndStoreWeather(): Promise<{
 }> {
   try {
     const location = getLocation();
-    const url = new URL(WEATHER_API);
-    url.searchParams.set('latitude', location.latitude);
-    url.searchParams.set('longitude', location.longitude);
-    url.searchParams.set('hourly', 'temperature_2m,relative_humidity_2m,wind_speed_10m');
-    url.searchParams.set('past_days', '7');
-    url.searchParams.set('forecast_days', '1');
-    url.searchParams.set('timezone', 'Europe/London');
 
-    const res = await fetch(url.toString());
-    if (!res.ok) {
-      throw new Error(`Weather API error: ${res.status}`);
+    // Fetch hourly data (for detailed charts)
+    const hourlyUrl = new URL(WEATHER_API);
+    hourlyUrl.searchParams.set('latitude', location.latitude);
+    hourlyUrl.searchParams.set('longitude', location.longitude);
+    hourlyUrl.searchParams.set('hourly', 'temperature_2m,relative_humidity_2m,wind_speed_10m');
+    hourlyUrl.searchParams.set('past_days', '7');
+    hourlyUrl.searchParams.set('forecast_days', '1');
+    hourlyUrl.searchParams.set('timezone', 'Europe/London');
+
+    const hourlyRes = await fetch(hourlyUrl.toString());
+    if (!hourlyRes.ok) {
+      throw new Error(`Weather API error: ${hourlyRes.status}`);
     }
 
-    const data = await res.json();
-    const hourly = data.hourly;
+    const hourlyData = await hourlyRes.json();
+    const hourly = hourlyData.hourly;
 
     if (!hourly?.time?.length) {
       throw new Error('No weather data in response');
@@ -314,3 +316,4 @@ export function verifyOAuthState(state: string): boolean {
   sessionStorage.removeItem('oauth_state');
   return stored === state;
 }
+

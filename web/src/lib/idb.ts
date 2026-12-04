@@ -4,7 +4,7 @@
  */
 
 const DB_NAME = 'heatpump-monitor';
-const DB_VERSION = 2; // Bump version for new store
+const DB_VERSION = 3; // Bump version for weather_daily store
 
 export interface Reading {
   ts: string;
@@ -51,6 +51,13 @@ export interface WeatherHourly {
   temp_c: number | null;
   humidity: number | null;
   wind_kmh: number | null;
+}
+
+export interface WeatherDaily {
+  date: string;
+  temp_mean: number | null;
+  temp_min: number | null;
+  temp_max: number | null;
 }
 
 export interface ElectricityConsumption {
@@ -115,6 +122,11 @@ export function openDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('electricity_consumption')) {
         const elec = db.createObjectStore('electricity_consumption', { keyPath: 'interval_start' });
         elec.createIndex('by_date', 'interval_start');
+      }
+
+      // Weather daily - keyed by date (daily averages from API)
+      if (!db.objectStoreNames.contains('weather_daily')) {
+        db.createObjectStore('weather_daily', { keyPath: 'date' });
       }
     };
   });
@@ -289,6 +301,14 @@ export async function saveWeather(record: WeatherHourly): Promise<void> {
   await putRecord('sync_status', { key: 'lastWeather', value: record.ts });
 }
 
+export async function saveWeatherDaily(record: WeatherDaily): Promise<void> {
+  await putRecord('weather_daily', record);
+}
+
+export async function getWeatherDaily(): Promise<WeatherDaily[]> {
+  return getAllRecords<WeatherDaily>('weather_daily');
+}
+
 export async function getWeatherHistory(days: number = 14): Promise<WeatherHourly[]> {
   const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
   return getRecordsInRange<WeatherHourly>('weather_hourly', 'by_date', cutoff);
@@ -456,7 +476,7 @@ export async function getStats(): Promise<{
 // Clear all data (for testing/reset)
 export async function clearAllData(): Promise<void> {
   const db = await openDatabase();
-  const storeNames = ['readings', 'energy_daily', 'energy_monthly', 'energy_2h', 'weather_hourly', 'sync_status', 'electricity_consumption'];
+  const storeNames = ['readings', 'energy_daily', 'energy_monthly', 'energy_2h', 'weather_hourly', 'weather_daily', 'sync_status', 'electricity_consumption'];
 
   for (const storeName of storeNames) {
     if (db.objectStoreNames.contains(storeName)) {

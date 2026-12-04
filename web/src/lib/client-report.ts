@@ -17,6 +17,7 @@ import {
   type EnergyMonthly,
   type WeatherHourly,
 } from './idb';
+import { getLocation } from './credentials';
 
 const HDD_BASE = 15.5;
 
@@ -27,6 +28,7 @@ export interface ReportData {
     dhw: number | null;
     hdd: number | null;
     heating_per_hdd: number | null;
+    avg_temp: number | null;
   }>;
   daily: Array<{
     date: string;
@@ -90,6 +92,69 @@ function localDate(): string {
   return `${year}-${month}-${day}`;
 }
 
+/**
+ * Fetch daily weather data from Open-Meteo for a date range.
+ * Returns a map of date -> mean temperature.
+ */
+async function fetchWeatherForRange(startDate: string, endDate: string): Promise<Map<string, number>> {
+  const location = getLocation();
+  const result = new Map<string, number>();
+
+  try {
+    // Use archive API for historical data, forecast API for recent
+    const today = new Date();
+    const archiveEnd = new Date(today);
+    archiveEnd.setDate(archiveEnd.getDate() - 7); // Archive lags by ~7 days
+
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+
+    // Fetch from archive API if needed
+    if (start < archiveEnd) {
+      const archiveEndStr = end < archiveEnd
+        ? endDate
+        : archiveEnd.toISOString().slice(0, 10);
+
+      const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${location.latitude}&longitude=${location.longitude}&start_date=${startDate}&end_date=${archiveEndStr}&daily=temperature_2m_mean&timezone=Europe/London`;
+
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.daily?.time) {
+          for (let i = 0; i < data.daily.time.length; i++) {
+            const temp = data.daily.temperature_2m_mean?.[i];
+            if (temp != null) {
+              result.set(data.daily.time[i], temp);
+            }
+          }
+        }
+      }
+    }
+
+    // Fetch from forecast API for recent days
+    if (end >= archiveEnd) {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}&daily=temperature_2m_mean&past_days=14&forecast_days=1&timezone=Europe/London`;
+
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.daily?.time) {
+          for (let i = 0; i < data.daily.time.length; i++) {
+            const temp = data.daily.temperature_2m_mean?.[i];
+            if (temp != null) {
+              result.set(data.daily.time[i], temp);
+            }
+          }
+        }
+      }
+    }
+  } catch (e) {
+    console.error('Failed to fetch weather data:', e);
+  }
+
+  return result;
+}
+
 export async function generateReport(): Promise<ReportData> {
   const [
     latestReading,
@@ -111,21 +176,13 @@ export async function generateReport(): Promise<ReportData> {
     getWeatherHistory(14),
   ]);
 
-  // Calculate mean outdoor temp per day from weather data
-  const weatherByDate = new Map<string, number[]>();
-  for (const w of weather) {
-    if (w.temp_c === null) continue;
-    const date = w.ts.slice(0, 10);
-    if (!weatherByDate.has(date)) weatherByDate.set(date, []);
-    weatherByDate.get(date)!.push(w.temp_c);
-  }
+  // Calculate date range needed for weather data
+  const months = energyMonthly.map(e => e.month).sort();
+  const startDate = months.length > 0 ? `${months[0]}-01` : localDate();
+  const endDate = localDate();
 
-  const meanTempByDate = new Map<string, number>();
-  for (const [date, temps] of weatherByDate) {
-    if (temps.length >= 20) {
-      meanTempByDate.set(date, temps.reduce((a, b) => a + b, 0) / temps.length);
-    }
-  }
+  // Fetch weather data for the full range we need
+  const weatherData = await fetchWeatherForRange(startDate, endDate);
 
   // Build daily report with HDD calculations
   const today = localDate();
@@ -133,7 +190,7 @@ export async function generateReport(): Promise<ReportData> {
     .filter(e => e.date < today)
     .slice(0, 14)
     .map(e => {
-      const meanOutdoor = meanTempByDate.get(e.date);
+      const meanOutdoor = weatherData.get(e.date);
       const hdd = meanOutdoor !== undefined ? Math.max(0, HDD_BASE - meanOutdoor) : null;
       const heatingPerHdd = hdd && hdd > 0 && e.heating_kwh
         ? Math.round((e.heating_kwh / hdd) * 100) / 100
@@ -151,16 +208,22 @@ export async function generateReport(): Promise<ReportData> {
 
   // Build monthly report with HDD calculations
   const monthly = energyMonthly.map(e => {
-    // Sum HDD for all days in this month
+    // Sum HDD and collect temps for all days in this month
     let monthHdd = 0;
-    for (const [date, meanTemp] of meanTempByDate) {
+    const monthTemps: number[] = [];
+    for (const [date, meanTemp] of weatherData) {
       if (date.startsWith(e.month)) {
         monthHdd += Math.max(0, HDD_BASE - meanTemp);
+        monthTemps.push(meanTemp);
       }
     }
 
     const heatingPerHdd = monthHdd > 0 && e.heating_kwh
       ? Math.round((e.heating_kwh / monthHdd) * 100) / 100
+      : null;
+
+    const avgTemp = monthTemps.length > 0
+      ? Math.round((monthTemps.reduce((a, b) => a + b, 0) / monthTemps.length) * 10) / 10
       : null;
 
     return {
@@ -169,6 +232,7 @@ export async function generateReport(): Promise<ReportData> {
       dhw: e.dhw_kwh,
       hdd: monthHdd > 0 ? Math.round(monthHdd) : null,
       heating_per_hdd: heatingPerHdd,
+      avg_temp: avgTemp,
     };
   });
 

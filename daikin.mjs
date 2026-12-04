@@ -283,6 +283,18 @@ async function weather() {
   db.close();
 }
 
+async function backfill() {
+  const { openDb } = await import("./db.mjs");
+  const { backfillDailyWeather } = await import("./weather.mjs");
+  const db = await openDb();
+  await backfillDailyWeather(
+    db,
+    process.env.LATITUDE ?? "53.0027",
+    process.env.LONGITUDE ?? "-2.1794",
+  );
+  db.close();
+}
+
 async function report() {
   const { openDb } = await import("./db.mjs");
   const { report: run } = await import("./report.mjs");
@@ -292,10 +304,10 @@ async function report() {
 }
 
 const cmd = process.argv[2];
-const commands = { auth, snapshot, redact, poll, weather, report };
+const commands = { auth, snapshot, redact, poll, weather, backfill, report };
 if (!commands[cmd]) {
   console.log(
-    "Usage: node daikin.mjs <auth|snapshot|redact|poll|weather|report>",
+    "Usage: node daikin.mjs <auth|snapshot|redact|poll|weather|backfill|report>",
   );
   process.exit(1);
 }

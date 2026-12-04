@@ -22,6 +22,7 @@ export interface MonthlyRow {
   dhw: number | null;
   hdd: number | null;
   heating_per_hdd: number | null;
+  avg_temp: number | null;
 }
 
 export interface DailyRow {
@@ -81,12 +82,33 @@ function localDate(): string {
 
 export function getMonthlyReport(): MonthlyRow[] {
   const db = getDb();
-  const DM = `WITH dm AS (SELECT substr(ts,1,10) d, AVG(temp_c) mean_c, COUNT(*) n FROM weather_hourly GROUP BY 1 HAVING n >= 20)`;
 
+  // Check if weather_daily table exists, fall back to weather_hourly if not
+  const hasWeatherDaily = db.prepare(`
+    SELECT name FROM sqlite_master WHERE type='table' AND name='weather_daily'
+  `).get();
+
+  if (hasWeatherDaily) {
+    // Use weather_daily table (direct daily averages from API)
+    const rows = db.prepare(`
+      SELECT m.month, m.heating_kwh AS heating, m.dhw_kwh AS dhw,
+             ROUND(SUM(MAX(0, ${HDD_BASE} - wd.temp_mean)), 0) AS hdd,
+             ROUND(m.heating_kwh / NULLIF(SUM(MAX(0, ${HDD_BASE} - wd.temp_mean)), 0), 2) AS heating_per_hdd,
+             ROUND(AVG(wd.temp_mean), 1) AS avg_temp
+      FROM energy_monthly m 
+      LEFT JOIN weather_daily wd ON substr(wd.date, 1, 7) = m.month
+      GROUP BY m.month ORDER BY m.month
+    `).all() as MonthlyRow[];
+    return rows;
+  }
+
+  // Fallback: calculate from hourly data
+  const DM = `WITH dm AS (SELECT substr(ts,1,10) d, AVG(temp_c) mean_c, COUNT(*) n FROM weather_hourly GROUP BY 1 HAVING n >= 20)`;
   const rows = db.prepare(`${DM}
     SELECT m.month, m.heating_kwh AS heating, m.dhw_kwh AS dhw,
            ROUND(SUM(MAX(0, ${HDD_BASE} - dm.mean_c)), 0) AS hdd,
-           ROUND(m.heating_kwh / NULLIF(SUM(MAX(0, ${HDD_BASE} - dm.mean_c)), 0), 2) AS heating_per_hdd
+           ROUND(m.heating_kwh / NULLIF(SUM(MAX(0, ${HDD_BASE} - dm.mean_c)), 0), 2) AS heating_per_hdd,
+           ROUND(AVG(dm.mean_c), 1) AS avg_temp
     FROM energy_monthly m LEFT JOIN dm ON substr(dm.d,1,7) = m.month
     GROUP BY m.month ORDER BY m.month`).all() as MonthlyRow[];
 
@@ -95,9 +117,29 @@ export function getMonthlyReport(): MonthlyRow[] {
 
 export function getDailyReport(): DailyRow[] {
   const db = getDb();
-  const DM = `WITH dm AS (SELECT substr(ts,1,10) d, AVG(temp_c) mean_c, COUNT(*) n FROM weather_hourly GROUP BY 1 HAVING n >= 20)`;
   const today = localDate();
 
+  // Check if weather_daily table exists
+  const hasWeatherDaily = db.prepare(`
+    SELECT name FROM sqlite_master WHERE type='table' AND name='weather_daily'
+  `).get();
+
+  if (hasWeatherDaily) {
+    // Use weather_daily table (direct daily averages from API)
+    const rows = db.prepare(`
+      SELECT e.date, e.heating_kwh AS heating, e.dhw_kwh AS dhw, 
+             ROUND(wd.temp_mean, 1) AS mean_outdoor_c,
+             ROUND(MAX(0, ${HDD_BASE} - wd.temp_mean), 1) AS hdd,
+             ROUND(e.heating_kwh / NULLIF(MAX(0, ${HDD_BASE} - wd.temp_mean), 0), 2) AS heating_per_hdd
+      FROM energy_daily e 
+      LEFT JOIN weather_daily wd ON wd.date = e.date
+      WHERE e.date < ? ORDER BY e.date DESC LIMIT 14
+    `).all(today) as DailyRow[];
+    return rows;
+  }
+
+  // Fallback: calculate from hourly data
+  const DM = `WITH dm AS (SELECT substr(ts,1,10) d, AVG(temp_c) mean_c, COUNT(*) n FROM weather_hourly GROUP BY 1 HAVING n >= 20)`;
   const rows = db.prepare(`${DM}
     SELECT e.date, e.heating_kwh AS heating, e.dhw_kwh AS dhw, ROUND(dm.mean_c, 1) AS mean_outdoor_c,
            ROUND(MAX(0, ${HDD_BASE} - dm.mean_c), 1) AS hdd,
