@@ -2015,12 +2015,55 @@ function SyncStatusBar({
 
 function InfoTooltip({ text }: { text: string }) {
   const [show, setShow] = useState(false);
+  const isMobile = useIsMobile();
 
+  // Desktop: simple hover tooltip
+  if (!isMobile) {
+    return (
+      <div
+        style={{ position: "relative", display: "inline-block" }}
+        onMouseEnter={() => setShow(true)}
+        onMouseLeave={() => setShow(false)}
+      >
+        <Info
+          style={{
+            width: 14,
+            height: 14,
+            color: "#666",
+            cursor: "help",
+          }}
+        />
+        {show && (
+          <div
+            style={{
+              position: "absolute",
+              top: "100%",
+              left: 0,
+              marginTop: 8,
+              padding: 12,
+              background: "#1a1a1a",
+              border: "1px solid #333",
+              borderRadius: 8,
+              fontSize: 12,
+              color: "#ccc",
+              whiteSpace: "pre-line",
+              lineHeight: 1.5,
+              width: 280,
+              zIndex: 1000,
+              boxShadow: "0 4px 12px rgba(0,0,0,0.5)",
+            }}
+          >
+            {text}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Mobile: centered modal overlay (tap to open/close)
   return (
     <div
       style={{ position: "relative", display: "inline-block" }}
-      onMouseEnter={() => setShow(true)}
-      onMouseLeave={() => setShow(false)}
       onClick={() => setShow(!show)}
     >
       <Info
@@ -2028,62 +2071,62 @@ function InfoTooltip({ text }: { text: string }) {
           width: 14,
           height: 14,
           color: "#666",
-          cursor: "help",
+          cursor: "pointer",
         }}
       />
       {show && (
-        <div
-          style={{
-            position: "fixed",
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-            padding: 16,
-            background: "#1a1a1a",
-            border: "1px solid #333",
-            borderRadius: 12,
-            fontSize: 13,
-            color: "#ccc",
-            whiteSpace: "pre-line",
-            lineHeight: 1.6,
-            width: "min(320px, calc(100vw - 32px))",
-            maxHeight: "80vh",
-            overflowY: "auto",
-            zIndex: 1001,
-            boxShadow: "0 8px 32px rgba(0,0,0,0.6)",
-          }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {text}
-          <button
-            onClick={() => setShow(false)}
+        <>
+          <div
             style={{
-              display: "block",
-              marginTop: 12,
-              padding: "8px 16px",
-              background: "#333",
-              border: "none",
-              borderRadius: 6,
-              color: "#fff",
-              fontSize: 12,
-              cursor: "pointer",
-              width: "100%",
+              position: "fixed",
+              inset: 0,
+              background: "rgba(0,0,0,0.5)",
+              zIndex: 1000,
             }}
+            onClick={() => setShow(false)}
+          />
+          <div
+            style={{
+              position: "fixed",
+              top: "50%",
+              left: "50%",
+              transform: "translate(-50%, -50%)",
+              padding: 16,
+              background: "#1a1a1a",
+              border: "1px solid #333",
+              borderRadius: 12,
+              fontSize: 13,
+              color: "#ccc",
+              whiteSpace: "pre-line",
+              lineHeight: 1.6,
+              width: "min(320px, calc(100vw - 32px))",
+              maxHeight: "80vh",
+              overflowY: "auto",
+              zIndex: 1001,
+              boxShadow: "0 8px 32px rgba(0,0,0,0.6)",
+            }}
+            onClick={(e) => e.stopPropagation()}
           >
-            Close
-          </button>
-        </div>
-      )}
-      {show && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.5)",
-            zIndex: 1000,
-          }}
-          onClick={() => setShow(false)}
-        />
+            {text}
+            <button
+              onClick={() => setShow(false)}
+              style={{
+                display: "block",
+                marginTop: 12,
+                padding: "8px 16px",
+                background: "#333",
+                border: "none",
+                borderRadius: 6,
+                color: "#fff",
+                fontSize: 12,
+                cursor: "pointer",
+                width: "100%",
+              }}
+            >
+              Close
+            </button>
+          </div>
+        </>
       )}
     </div>
   );
