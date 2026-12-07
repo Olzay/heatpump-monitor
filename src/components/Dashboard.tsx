@@ -537,6 +537,35 @@ export default function Dashboard({
             </p>
           </div>
         </div>
+        <a
+          href="https://buymeacoffee.com/olzay"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "6px 12px",
+            background: "#FFDD00",
+            borderRadius: 8,
+            color: "#000",
+            textDecoration: "none",
+            fontSize: 12,
+            fontWeight: 600,
+            transition: "transform 0.2s, box-shadow 0.2s",
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.transform = "scale(1.05)";
+            e.currentTarget.style.boxShadow = "0 2px 8px rgba(255, 221, 0, 0.4)";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.transform = "scale(1)";
+            e.currentTarget.style.boxShadow = "none";
+          }}
+        >
+          <span style={{ fontSize: 16 }}>☕</span>
+          {!isMobile && <span>Buy me a coffee</span>}
+        </a>
       </header>
 
       {/* Sync Status Bar */}
