@@ -537,43 +537,6 @@ export default function Dashboard({
             </p>
           </div>
         </div>
-        {/* Buy Me a Coffee link - hidden on mobile */}
-        {!isMobile && (
-          <a
-            href="https://buymeacoffee.com/olzay"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              position: "absolute",
-              left: "50%",
-              transform: "translateX(-50%)",
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "6px 12px",
-              background: "#FFDD00",
-              borderRadius: 8,
-              color: "#000",
-              textDecoration: "none",
-              fontSize: 12,
-              fontWeight: 600,
-              transition: "transform 0.2s, box-shadow 0.2s",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = "translateX(-50%) scale(1.05)";
-              e.currentTarget.style.boxShadow = "0 2px 8px rgba(255, 221, 0, 0.4)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = "translateX(-50%) scale(1)";
-              e.currentTarget.style.boxShadow = "none";
-            }}
-          >
-            <span style={{ fontSize: 16 }}>☕</span>
-            <span>Buy me a coffee</span>
-          </a>
-        )}
-        {/* Empty spacer to balance the layout */}
-        <div style={{ width: isMobile ? 0 : 140 }} />
       </header>
 
       {/* Sync Status Bar */}

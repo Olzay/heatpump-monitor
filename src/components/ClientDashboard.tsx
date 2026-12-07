@@ -334,6 +334,28 @@ export default function ClientDashboard() {
           gap: 8,
         }}
       >
+        <a
+          href="https://buymeacoffee.com/olzay"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            padding: "8px 12px",
+            background: "#FFDD00",
+            border: "none",
+            borderRadius: 8,
+            color: "#000",
+            textDecoration: "none",
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            fontSize: 12,
+            fontWeight: 600,
+          }}
+          title="Buy me a coffee"
+        >
+          <span style={{ fontSize: 14 }}>☕</span>
+        </a>
+
         <button
           onClick={handleSync}
           disabled={syncing || syncCooldown > 0}
