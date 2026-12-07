@@ -528,10 +528,34 @@ function WelcomeScreen({ onGetStarted }: { onGetStarted: () => void }) {
             fontSize: 16,
             fontWeight: 600,
             cursor: "pointer",
+            marginBottom: 24,
           }}
         >
           Get Started
         </button>
+
+        <div>
+          <a
+            href="https://buymeacoffee.com/olzay"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "8px 16px",
+              background: "#FFDD00",
+              borderRadius: 8,
+              color: "#000",
+              textDecoration: "none",
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            <span style={{ fontSize: 16 }}>☕</span>
+            <span>Buy me a coffee</span>
+          </a>
+        </div>
       </div>
     </div>
   );
