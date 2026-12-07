@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import path from 'path';
 
-const DB_PATH = path.join(process.cwd(), '..', 'data', 'heatpump.db');
+const DB_PATH = path.join(process.cwd(), 'data', 'heatpump.db');
 
 let db: Database.Database | null = null;
 

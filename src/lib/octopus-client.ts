@@ -242,15 +242,35 @@ function extractProductCode(tariffCode: string): string {
   // Tariff code format: E-1R-<PRODUCT>-<REGION>
   // Remove the prefix (E-1R- or E-2R-) and the suffix (-A, -B, etc.)
   const parts = tariffCode.split('-');
-  if (parts.length < 4) return tariffCode;
+  if (parts.length < 4) {
+    console.log('[Octopus] Tariff code too short, using as-is:', tariffCode);
+    return tariffCode;
+  }
 
   // Skip first two parts (E, 1R) and last part (region letter)
   const productParts = parts.slice(2, -1);
-  return productParts.join('-');
+  const productCode = productParts.join('-');
+  console.log('[Octopus] Extracted product code:', productCode, 'from tariff:', tariffCode);
+  return productCode;
+}
+
+/**
+ * Check if tariff is an Intelligent Octopus Go (four-rate EV) tariff.
+ */
+function isIntelligentOctopusGo(tariffCode: string): boolean {
+  return tariffCode.includes('IOG') || tariffCode.includes('INTELLI');
+}
+
+/**
+ * Extract region letter from tariff code (last character).
+ */
+function extractRegion(tariffCode: string): string {
+  return tariffCode.slice(-1);
 }
 
 /**
  * Fetch tariff rates from the API.
+ * For IOG tariffs, fetches from the product endpoint directly.
  */
 export async function getTariffRates(
   apiKey: string,
@@ -258,7 +278,47 @@ export async function getTariffRates(
 ): Promise<TariffRate[]> {
   const productCode = extractProductCode(tariffCode);
 
-  // Fetch recent rates (last 24 hours to now + 24 hours)
+  // For Intelligent Octopus Go, the rates are embedded in the product info
+  if (isIntelligentOctopusGo(tariffCode)) {
+    console.log('[Octopus] IOG tariff detected, fetching product info...');
+    const productEndpoint = `/products/${productCode}/`;
+
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const product = await octopusFetch<any>(productEndpoint, apiKey);
+      const region = `_${extractRegion(tariffCode)}`;
+
+      const fourRateTariffs = product.four_rate_ev_electricity_tariffs;
+      if (fourRateTariffs && fourRateTariffs[region]) {
+        const regionData = fourRateTariffs[region].direct_debit_monthly;
+        if (regionData) {
+          console.log('[Octopus] Found IOG rates for region', region);
+          // Create synthetic rate entries from the product data
+          const rates: TariffRate[] = [
+            {
+              value_exc_vat: regionData.day_unit_rate_exc_vat,
+              value_inc_vat: regionData.day_unit_rate_inc_vat,
+              valid_from: new Date().toISOString(),
+              valid_to: null,
+            },
+            {
+              value_exc_vat: regionData.night_unit_rate_exc_vat,
+              value_inc_vat: regionData.night_unit_rate_inc_vat,
+              valid_from: new Date().toISOString(),
+              valid_to: null,
+            },
+          ];
+          return rates;
+        }
+      }
+      console.error('[Octopus] Could not find IOG rates for region', region);
+    } catch (e) {
+      console.error('[Octopus] Failed to fetch IOG product info:', e);
+    }
+    return [];
+  }
+
+  // Standard tariff - fetch from rates endpoint
   const periodFrom = new Date();
   periodFrom.setHours(periodFrom.getHours() - 24);
 
@@ -269,8 +329,24 @@ export async function getTariffRates(
 
   console.log('[Octopus] Fetching rates from:', endpoint);
 
-  const data = await octopusFetch<TariffRatesResponse>(endpoint, apiKey);
-  return data.results;
+  try {
+    const data = await octopusFetch<TariffRatesResponse>(endpoint, apiKey);
+    console.log('[Octopus] Got', data.results.length, 'rate entries');
+    return data.results;
+  } catch (e) {
+    console.error('[Octopus] Failed to fetch rates, trying without period filter...');
+    // Try without date filter - some tariffs don't have rates for all periods
+    try {
+      const fallbackEndpoint = `/products/${productCode}/electricity-tariffs/${tariffCode}/standard-unit-rates/`;
+      console.log('[Octopus] Fallback endpoint:', fallbackEndpoint);
+      const data = await octopusFetch<TariffRatesResponse>(fallbackEndpoint, apiKey);
+      console.log('[Octopus] Fallback got', data.results.length, 'rate entries');
+      return data.results;
+    } catch (e2) {
+      console.error('[Octopus] Fallback also failed:', e2);
+      throw e;
+    }
+  }
 }
 
 /**

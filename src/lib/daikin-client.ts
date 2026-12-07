@@ -288,7 +288,10 @@ export function getAuthorizationUrl(redirectUri: string): string {
   const credentials = getCredentials();
   if (!credentials) throw new Error('No credentials configured');
 
-  const state = crypto.randomUUID();
+  // Generate state - use randomUUID if available, fallback to random string
+  const state = typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID()
+    : Math.random().toString(36).substring(2) + Date.now().toString(36);
   // Store state for verification
   sessionStorage.setItem('oauth_state', state);
 

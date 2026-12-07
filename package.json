@@ -1,25 +1,35 @@
 {
-  "name": "daikin-monitor",
+  "name": "heatpump-monitor",
   "version": "0.2.0",
   "private": true,
-  "type": "module",
-  "engines": {
-    "node": ">=20.6"
-  },
   "scripts": {
-    "auth": "node --env-file=.env daikin.mjs auth",
-    "auth:manual": "node --env-file=.env daikin.mjs auth --manual",
-    "snapshot": "node --env-file=.env daikin.mjs snapshot",
-    "redact": "node daikin.mjs redact",
-    "poll": "node --env-file=.env daikin.mjs poll",
-    "poll:loop": "node --env-file=.env daikin.mjs poll --loop 15",
-    "weather": "node --env-file=.env daikin.mjs weather",
-    "report": "node --env-file=.env daikin.mjs report",
-    "web": "npm run dev --prefix web",
-    "web:build": "npm run build --prefix web",
-    "web:start": "npm run start --prefix web"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint"
   },
   "dependencies": {
-    "better-sqlite3": "^11.0.0"
+    "better-sqlite3": "^13.2.0",
+    "date-fns": "^4.4.0",
+    "lucide-react": "^1.87.0",
+    "next": "16.5.0",
+    "node-cron": "^4.6.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "^3.11.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
+  },
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true
   }
 }

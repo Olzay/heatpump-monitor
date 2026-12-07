@@ -398,6 +398,23 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
             </div>
           )}
 
+          {/* Privacy Notice */}
+          <div
+            style={{
+              padding: 12,
+              marginBottom: 20,
+              borderRadius: 8,
+              background: "rgba(59, 130, 246, 0.1)",
+              border: "1px solid rgba(59, 130, 246, 0.2)",
+            }}
+          >
+            <div style={{ fontSize: 12, color: "#93c5fd", lineHeight: 1.5 }}>
+              <strong>Your data stays local.</strong> Credentials and readings
+              are stored in your browser only. They never leave your device
+              except to authenticate with Daikin and Octopus.
+            </div>
+          </div>
+
           {/* Status Overview */}
           <div
             style={{
@@ -904,34 +921,126 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
             </div>
           </Section>
 
-          {/* Security Notice */}
-          <div
-            style={{
-              padding: 16,
-              marginBottom: 24,
-              borderRadius: 12,
-              background: "rgba(245, 158, 11, 0.1)",
-              border: "1px solid rgba(245, 158, 11, 0.3)",
-            }}
-          >
-            <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-              <AlertTriangle
+          {/* Setup Complete Banner */}
+          {status.isAuthenticated && status.hasOctopus && (
+            <div
+              style={{
+                padding: 16,
+                marginBottom: 24,
+                borderRadius: 12,
+                background:
+                  "linear-gradient(135deg, rgba(34, 197, 94, 0.15) 0%, rgba(59, 130, 246, 0.15) 100%)",
+                border: "1px solid rgba(34, 197, 94, 0.4)",
+              }}
+            >
+              <div
                 style={{
-                  width: 16,
-                  height: 16,
-                  color: "#f59e0b",
-                  flexShrink: 0,
-                  marginTop: 2,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 10,
+                  marginBottom: 12,
                 }}
-              />
-              <div style={{ fontSize: 12, color: "#f59e0b", lineHeight: 1.5 }}>
-                <strong>Your data stays local.</strong> Credentials and readings
-                are stored in your browser only. They never leave your device
-                except to authenticate with Daikin. Keep your browser data to
-                preserve your history.
+              >
+                <CheckCircle
+                  style={{ width: 20, height: 20, color: "#22c55e" }}
+                />
+                <span style={{ fontSize: 15, fontWeight: 600, color: "#fff" }}>
+                  Setup Complete!
+                </span>
               </div>
+              <p
+                style={{
+                  fontSize: 13,
+                  color: "#aaa",
+                  margin: 0,
+                  marginBottom: 12,
+                }}
+              >
+                Your Daikin heat pump and Octopus Energy accounts are connected.
+                Your dashboard is ready to view.
+              </p>
+              <button
+                onClick={() => {
+                  onClose();
+                  onSetupComplete?.();
+                }}
+                style={{
+                  padding: "10px 20px",
+                  background: "#22c55e",
+                  border: "none",
+                  borderRadius: 8,
+                  color: "#fff",
+                  fontSize: 14,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+              >
+                View Dashboard
+                <ExternalLink style={{ width: 14, height: 14 }} />
+              </button>
             </div>
-          </div>
+          )}
+
+          {/* Partial Setup Banner - Daikin only */}
+          {status.isAuthenticated && !status.hasOctopus && (
+            <div
+              style={{
+                padding: 16,
+                marginBottom: 24,
+                borderRadius: 12,
+                background: "rgba(59, 130, 246, 0.1)",
+                border: "1px solid rgba(59, 130, 246, 0.3)",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 10,
+                  marginBottom: 8,
+                }}
+              >
+                <CheckCircle
+                  style={{ width: 18, height: 18, color: "#3b82f6" }}
+                />
+                <span style={{ fontSize: 14, fontWeight: 500, color: "#fff" }}>
+                  Daikin Connected
+                </span>
+              </div>
+              <p
+                style={{
+                  fontSize: 12,
+                  color: "#888",
+                  margin: 0,
+                  marginBottom: 12,
+                }}
+              >
+                Your heat pump data is being collected. Add Octopus Energy above
+                for electricity cost tracking, or view your dashboard now.
+              </p>
+              <button
+                onClick={() => {
+                  onClose();
+                  onSetupComplete?.();
+                }}
+                style={{
+                  padding: "8px 16px",
+                  background: "#3b82f6",
+                  border: "none",
+                  borderRadius: 8,
+                  color: "#fff",
+                  fontSize: 13,
+                  fontWeight: 500,
+                  cursor: "pointer",
+                }}
+              >
+                View Dashboard
+              </button>
+            </div>
+          )}
 
           {/* Danger Zone */}
           <Section
