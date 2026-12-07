@@ -65,6 +65,10 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
     type: "success" | "error";
     text: string;
   } | null>(null);
+  const [octopusMessage, setOctopusMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   // Lock body scroll when modal is open
@@ -170,7 +174,7 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
       !octopus.mpan.trim() ||
       !octopus.meterSerial.trim()
     ) {
-      setMessage({
+      setOctopusMessage({
         type: "error",
         text: "Please enter API Key, MPAN, and Meter Serial Number",
       });
@@ -181,9 +185,12 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
     try {
       saveOctopusCredentials(octopus);
       setStatus(getSetupStatus());
-      setMessage({ type: "success", text: "Octopus credentials saved" });
+      setOctopusMessage({ type: "success", text: "Octopus credentials saved" });
     } catch (e) {
-      setMessage({ type: "error", text: "Failed to save Octopus credentials" });
+      setOctopusMessage({
+        type: "error",
+        text: "Failed to save Octopus credentials",
+      });
     } finally {
       setSaving(false);
     }
@@ -195,7 +202,7 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
       !octopus.mpan.trim() ||
       !octopus.meterSerial.trim()
     ) {
-      setMessage({
+      setOctopusMessage({
         type: "error",
         text: "Please enter API Key, MPAN, and Meter Serial Number first",
       });
@@ -203,6 +210,7 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
     }
 
     setTestingOctopus(true);
+    setOctopusMessage(null);
     try {
       const result = await testOctopusConnection(
         octopus.apiKey,
@@ -215,18 +223,18 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
         const readingInfo = reading
           ? ` Latest reading: ${reading.consumption.toFixed(3)} kWh at ${new Date(reading.interval_start).toLocaleString()}`
           : "";
-        setMessage({
+        setOctopusMessage({
           type: "success",
           text: `Connection successful!${readingInfo}`,
         });
       } else {
-        setMessage({
+        setOctopusMessage({
           type: "error",
           text: result.error ?? "Connection failed",
         });
       }
     } catch (e) {
-      setMessage({
+      setOctopusMessage({
         type: "error",
         text: e instanceof Error ? e.message : "Connection test failed",
       });
@@ -246,12 +254,12 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
       offPeakRate: 7.62,
     });
     setStatus(getSetupStatus());
-    setMessage({ type: "success", text: "Octopus credentials cleared" });
+    setOctopusMessage({ type: "success", text: "Octopus credentials cleared" });
   };
 
   const handleFetchAccountDetails = async () => {
     if (!octopus.apiKey.trim() || !octopus.accountNumber?.trim()) {
-      setMessage({
+      setOctopusMessage({
         type: "error",
         text: "Please enter API Key and Account Number first",
       });
@@ -259,6 +267,7 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
     }
 
     setFetchingRates(true);
+    setOctopusMessage(null);
     try {
       const details = await fetchAccountDetails(
         octopus.apiKey,
@@ -266,25 +275,29 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
       );
 
       if (details) {
-        setOctopus({
+        const updatedOctopus = {
           ...octopus,
           mpan: details.mpan,
           meterSerial: details.meterSerial,
           peakRate: Math.round(details.peakRate * 100) / 100,
           offPeakRate: Math.round(details.offPeakRate * 100) / 100,
-        });
-        setMessage({
+        };
+        setOctopus(updatedOctopus);
+        // Auto-save the credentials
+        saveOctopusCredentials(updatedOctopus);
+        setStatus(getSetupStatus());
+        setOctopusMessage({
           type: "success",
-          text: `Found meter ${details.meterSerial} on ${details.tariffCode}. Peak: ${details.peakRate.toFixed(2)}p, Off-Peak: ${details.offPeakRate.toFixed(2)}p`,
+          text: `Saved! Found meter ${details.meterSerial} on ${details.tariffCode}. Peak: ${details.peakRate.toFixed(2)}p, Off-Peak: ${details.offPeakRate.toFixed(2)}p`,
         });
       } else {
-        setMessage({
+        setOctopusMessage({
           type: "error",
           text: "Could not fetch account details - check API key and account number",
         });
       }
     } catch (e) {
-      setMessage({
+      setOctopusMessage({
         type: "error",
         text:
           e instanceof Error ? e.message : "Failed to fetch account details",
@@ -849,6 +862,27 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
                     {octopus.offPeakRate?.toFixed(2)}p/kWh
                   </div>
                 </div>
+              </div>
+            )}
+
+            {/* Octopus-specific message notification */}
+            {octopusMessage && (
+              <div
+                style={{
+                  padding: 12,
+                  marginBottom: 12,
+                  borderRadius: 8,
+                  background:
+                    octopusMessage.type === "success"
+                      ? "rgba(34, 197, 94, 0.1)"
+                      : "rgba(239, 68, 68, 0.1)",
+                  border: `1px solid ${octopusMessage.type === "success" ? "#22c55e" : "#ef4444"}`,
+                  color:
+                    octopusMessage.type === "success" ? "#22c55e" : "#ef4444",
+                  fontSize: 13,
+                }}
+              >
+                {octopusMessage.text}
               </div>
             )}
 

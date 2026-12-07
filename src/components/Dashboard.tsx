@@ -1812,14 +1812,19 @@ function StatusIndicator({
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
       <div
         style={{
-          width: 10,
-          height: 10,
+          width: 12,
+          height: 12,
           borderRadius: "50%",
           background: on ? color : "#333",
           boxShadow: on ? `0 0 8px ${color}` : "none",
+          flexShrink: 0,
         }}
       />
-      <span style={{ fontSize: 14, color: on ? "#fff" : "#666" }}>{label}</span>
+      <span
+        style={{ fontSize: 14, color: on ? "#fff" : "#666", lineHeight: 1 }}
+      >
+        {label}
+      </span>
     </div>
   );
 }
@@ -1861,6 +1866,13 @@ function SyncStatusBar({
     const interval = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(interval);
   }, []);
+
+  // Calculate sync interval based on reading count (matches ClientDashboard logic)
+  const getSyncIntervalMins = (count: number | undefined): number => {
+    if (!count || count < 10) return 1; // 1 minute - bootstrap quickly
+    if (count < 30) return 5; // 5 minutes - still building
+    return 15; // 15 minutes - normal operation
+  };
 
   const formatTimeAgo = (timestamp: string | null): string => {
     if (!timestamp) return "Never";
@@ -1917,6 +1929,8 @@ function SyncStatusBar({
     if (diffMins < 60) return `In ${diffMins} mins`;
     return `In ${Math.floor(diffMins / 60)}h ${diffMins % 60}m`;
   };
+
+  const syncIntervalMins = getSyncIntervalMins(readingCount);
 
   const isStale = (
     timestamp: string | null,
@@ -1980,7 +1994,7 @@ function SyncStatusBar({
           </span>
           <span style={{ color: "#555" }}>•</span>
           <span style={{ color: "#666" }}>
-            Next: {getNextSync(lastReading, 15)}
+            Next: {getNextSync(lastReading, syncIntervalMins)}
           </span>
         </div>
       </div>

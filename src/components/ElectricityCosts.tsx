@@ -10,23 +10,9 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { Zap, TrendingDown, Clock, RefreshCw } from "lucide-react";
-import {
-  format,
-  parseISO,
-  startOfWeek,
-  startOfMonth,
-  startOfYear,
-} from "date-fns";
-import {
-  getElectricityDailySummary,
-  saveElectricityConsumption,
-  type ElectricityConsumption,
-} from "@/lib/idb";
+import { format, parseISO } from "date-fns";
+import { getElectricityDailySummary } from "@/lib/idb";
 import { getOctopusCredentials } from "@/lib/credentials";
-import {
-  getRecentConsumption,
-  type ConsumptionReading,
-} from "@/lib/octopus-client";
 import { useIsMobile } from "@/lib/useIsMobile";
 
 // Fallback rates if API fetch fails
@@ -58,7 +44,6 @@ export default function ElectricityCosts({
   hasEnoughData,
 }: ElectricityCostsProps) {
   const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState(false);
   const [rawData, setRawData] = useState<DailySummary[]>([]);
   const [period, setPeriod] = useState<TimePeriod>("week");
   const [error, setError] = useState<string | null>(null);
@@ -172,41 +157,6 @@ export default function ElectricityCosts({
     }
   })();
 
-  const handleSync = async () => {
-    if (syncing) return;
-
-    const creds = getOctopusCredentials();
-    if (!creds) {
-      setError("Octopus credentials not configured");
-      return;
-    }
-
-    setSyncing(true);
-    try {
-      // Fetch last 30 days of consumption (can extend for more history)
-      const consumption = await getRecentConsumption(30);
-
-      // Convert to our format and store
-      const records: ElectricityConsumption[] = consumption.map(
-        (r: ConsumptionReading) => ({
-          interval_start: r.interval_start,
-          interval_end: r.interval_end,
-          consumption: r.consumption,
-        }),
-      );
-
-      await saveElectricityConsumption(records);
-
-      // Reload data
-      await loadData();
-    } catch (e) {
-      console.error("Failed to sync electricity data:", e);
-      setError(e instanceof Error ? e.message : "Sync failed");
-    } finally {
-      setSyncing(false);
-    }
-  };
-
   // If Octopus not configured, show setup prompt
   if (!hasOctopus && !loading) {
     return (
@@ -292,7 +242,7 @@ export default function ElectricityCosts({
           <CardLabel>Electricity Costs</CardLabel>
           {data.length === 0 && !loading && (
             <span style={{ fontSize: 11, color: "#666", marginLeft: 8 }}>
-              No data yet - sync to fetch
+              Data syncs automatically with main sync
             </span>
           )}
         </div>
@@ -320,32 +270,6 @@ export default function ElectricityCosts({
               </button>
             ))}
           </div>
-
-          <button
-            onClick={handleSync}
-            disabled={syncing}
-            style={{
-              padding: "6px 12px",
-              background: syncing ? "#1a1a1a" : "#222",
-              border: "1px solid #333",
-              borderRadius: 6,
-              color: syncing ? "#666" : "#fff",
-              cursor: syncing ? "not-allowed" : "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              fontSize: 11,
-            }}
-          >
-            <RefreshCw
-              style={{
-                width: 12,
-                height: 12,
-                animation: syncing ? "spin 1s linear infinite" : "none",
-              }}
-            />
-            {syncing ? "Syncing..." : "Sync"}
-          </button>
         </div>
       </div>
 
@@ -535,7 +459,8 @@ export default function ElectricityCosts({
             fontSize: 13,
           }}
         >
-          Click Sync to fetch your electricity usage data
+          Waiting for electricity data. It will sync automatically with the main
+          sync button.
         </div>
       )}
 
