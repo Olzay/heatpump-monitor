@@ -25,12 +25,14 @@ import {
   saveElectricityConsumption,
   type ElectricityConsumption,
 } from "@/lib/idb";
+import { useIsMobile } from "@/lib/useIsMobile";
 
 type Mode = "setup" | "loading" | "dashboard" | "error";
 
 export default function ClientDashboard() {
   const [mode, setMode] = useState<Mode>("loading");
   const [showSettings, setShowSettings] = useState(false);
+  const isMobile = useIsMobile();
   const [data, setData] = useState<ReportData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
@@ -326,12 +328,14 @@ export default function ClientDashboard() {
       <div
         style={{
           position: "fixed",
-          top: 0,
+          top: isMobile ? 56 : 0,
           right: 0,
           zIndex: 1001,
-          padding: 12,
+          padding: isMobile ? "8px 12px" : 12,
           display: "flex",
           gap: 8,
+          background: isMobile ? "#111" : "transparent",
+          borderBottomLeftRadius: isMobile ? 8 : 0,
         }}
       >
         <a
