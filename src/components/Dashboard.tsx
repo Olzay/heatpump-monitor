@@ -15,7 +15,7 @@ import {
   ResponsiveContainer,
   ReferenceLine,
 } from "recharts";
-import { RefreshCw, Flame, Info, Clock, Database } from "lucide-react";
+import { RefreshCw, Flame, Info, Clock, Database, FlaskConical } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import ElectricityCosts from "./ElectricityCosts";
 import EfficiencyInsights from "./EfficiencyInsights";
@@ -87,11 +87,15 @@ interface ReportData {
 interface DashboardProps {
   initialData?: ReportData;
   useClientData?: boolean;
+  showDemoBanner?: boolean;
+  onOpenSettings?: () => void;
 }
 
 export default function Dashboard({
   initialData,
   useClientData = false,
+  showDemoBanner = false,
+  onOpenSettings,
 }: DashboardProps = {}) {
   const [data, setData] = useState<ReportData | null>(initialData ?? null);
   const [loading, setLoading] = useState(!initialData);
@@ -514,27 +518,30 @@ export default function Dashboard({
           zIndex: 100,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 8 : 12 }}>
           <div
             style={{
-              width: 40,
-              height: 40,
+              width: isMobile ? 32 : 40,
+              height: isMobile ? 32 : 40,
               background: "linear-gradient(135deg, #f97316, #ea580c)",
-              borderRadius: 10,
+              borderRadius: isMobile ? 8 : 10,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
+              flexShrink: 0,
             }}
           >
-            <Flame style={{ width: 20, height: 20, color: "#fff" }} />
+            <Flame style={{ width: isMobile ? 16 : 20, height: isMobile ? 16 : 20, color: "#fff" }} />
           </div>
           <div>
-            <h1 style={{ fontSize: 18, fontWeight: 600, margin: 0 }}>
+            <h1 style={{ fontSize: isMobile ? 14 : 18, fontWeight: 600, margin: 0, whiteSpace: "nowrap" }}>
               Heat Pump Monitor
             </h1>
-            <p style={{ fontSize: 13, color: "#666", margin: 0 }}>
-              Daikin Altherma
-            </p>
+            {!isMobile && (
+              <p style={{ fontSize: 13, color: "#666", margin: 0 }}>
+                Daikin Altherma
+              </p>
+            )}
           </div>
         </div>
       </header>
@@ -565,7 +572,7 @@ export default function Dashboard({
           }}
         >
           {/* System Status */}
-          <Card>
+          <Card showDemoTab={showDemoBanner}>
             <CardLabel>System Status</CardLabel>
             <div style={{ display: "flex", gap: 24, marginTop: 8 }}>
               <StatusIndicator
@@ -579,18 +586,37 @@ export default function Dashboard({
                 color="#3b82f6"
               />
             </div>
+            {showDemoBanner && onOpenSettings && (
+              <button
+                onClick={onOpenSettings}
+                style={{
+                  marginTop: 12,
+                  padding: "8px 12px",
+                  background: "linear-gradient(135deg, #f97316, #ea580c)",
+                  border: "none",
+                  borderRadius: 6,
+                  color: "#fff",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  width: "100%",
+                }}
+              >
+                Connect Your Heat Pump
+              </button>
+            )}
           </Card>
 
           {/* Temperatures */}
-          <Card>
+          <Card showDemoTab={showDemoBanner}>
             <CardLabel>Outside</CardLabel>
             <BigNumber value={current?.outdoor_c} unit="°C" color="#06b6d4" />
           </Card>
-          <Card>
+          <Card showDemoTab={showDemoBanner}>
             <CardLabel>Room → {current?.room_setpoint ?? "—"}°C</CardLabel>
             <BigNumber value={current?.room_c} unit="°C" color="#22c55e" />
           </Card>
-          <Card>
+          <Card showDemoTab={showDemoBanner}>
             <CardLabel>Flow Temp</CardLabel>
             <BigNumber
               value={current?.leaving_water_c}
@@ -598,7 +624,7 @@ export default function Dashboard({
               color="#f97316"
             />
           </Card>
-          <Card>
+          <Card showDemoTab={showDemoBanner}>
             <CardLabel>Tank → {current?.dhw_setpoint ?? "—"}°C</CardLabel>
             <BigNumber value={current?.tank_c} unit="°C" color="#3b82f6" />
           </Card>
@@ -613,7 +639,7 @@ export default function Dashboard({
             marginBottom: 24,
           }}
         >
-          <Card accent="#f97316">
+          <Card accent="#f97316" showDemoTab={showDemoBanner}>
             <CardLabel>Total Heating</CardLabel>
             <BigNumber
               value={stats.totalHeating.toLocaleString()}
@@ -621,7 +647,7 @@ export default function Dashboard({
               color="#f97316"
             />
           </Card>
-          <Card accent="#3b82f6">
+          <Card accent="#3b82f6" showDemoTab={showDemoBanner}>
             <CardLabel>Total Hot Water</CardLabel>
             <BigNumber
               value={stats.totalDHW.toLocaleString()}
@@ -629,7 +655,7 @@ export default function Dashboard({
               color="#3b82f6"
             />
           </Card>
-          <Card accent="#8b5cf6">
+          <Card accent="#8b5cf6" showDemoTab={showDemoBanner}>
             <CardLabel>Total Energy</CardLabel>
             <BigNumber
               value={(stats.totalHeating + stats.totalDHW).toLocaleString()}
@@ -706,7 +732,7 @@ export default function Dashboard({
           }}
         >
           {/* Temperature Chart */}
-          <Card>
+          <Card showDemoTab={showDemoBanner}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <CardLabel>Temperature History (24h)</CardLabel>
               <InfoTooltip text="Shows outdoor, room, flow, and tank temperatures over the last 24 hours. Flow temp is the water leaving the heat pump. Tank is your hot water cylinder." />
@@ -771,7 +797,7 @@ export default function Dashboard({
           </Card>
 
           {/* Daily Energy Chart */}
-          <Card>
+          <Card showDemoTab={showDemoBanner}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <CardLabel>Daily Energy (14 days)</CardLabel>
               <InfoTooltip text="Daily electricity consumption split by heating and hot water (DHW). Useful to see day-to-day variation." />
@@ -816,7 +842,7 @@ export default function Dashboard({
         </div>
 
         {/* Energy Usage & Weather */}
-        <Card style={{ marginBottom: 24 }}>
+        <Card style={{ marginBottom: 24 }} showDemoTab={showDemoBanner}>
           <div
             style={{
               display: "flex",
@@ -978,7 +1004,7 @@ export default function Dashboard({
         </Card>
 
         {/* Heating Curve Analysis */}
-        <Card style={{ marginBottom: 24 }}>
+        <Card style={{ marginBottom: 24 }} showDemoTab={showDemoBanner}>
           <div
             style={{
               display: "flex",
@@ -1315,7 +1341,7 @@ export default function Dashboard({
         </Card>
 
         {/* Monthly Chart - Full Width */}
-        <Card style={{ marginBottom: 24 }}>
+        <Card style={{ marginBottom: 24 }} showDemoTab={showDemoBanner}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <CardLabel>Monthly Energy Trends</CardLabel>
             <InfoTooltip text="Monthly total energy usage alongside average outdoor temperature. Energy rises as temperature drops in winter." />
@@ -1446,7 +1472,7 @@ export default function Dashboard({
           }}
         >
           {/* Daily Table */}
-          <Card>
+          <Card showDemoTab={showDemoBanner}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <CardLabel>Daily Breakdown</CardLabel>
               <InfoTooltip text="Eff. = kWh per degree of heat demand. Lower is more efficient. Days with no heating demand may show unusual values." />
@@ -1568,7 +1594,7 @@ export default function Dashboard({
           </Card>
 
           {/* Monthly Table */}
-          <Card>
+          <Card showDemoTab={showDemoBanner}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <CardLabel>Monthly Breakdown</CardLabel>
               <InfoTooltip text="Avg Temp = average outdoor temperature. Heat Demand = total temperature gap to overcome (colder = higher). Eff. = kWh per degree of demand (lower is better)." />
@@ -1732,10 +1758,12 @@ function Card({
   children,
   accent,
   style,
+  showDemoTab,
 }: {
   children: React.ReactNode;
   accent?: string;
   style?: React.CSSProperties;
+  showDemoTab?: boolean;
 }) {
   return (
     <div
@@ -1745,11 +1773,35 @@ function Card({
         borderRadius: 12,
         padding: 16,
         borderTop: accent ? `3px solid ${accent}` : undefined,
-        overflow: "hidden",
+        overflow: "visible",
         minWidth: 0,
+        position: "relative",
         ...style,
       }}
     >
+      {showDemoTab && (
+        <div
+          style={{
+            position: "absolute",
+            top: 12,
+            right: -8,
+            background: "linear-gradient(135deg, #f97316, #ea580c)",
+            color: "#fff",
+            fontSize: 9,
+            fontWeight: 700,
+            padding: "4px 8px 4px 6px",
+            borderRadius: "4px 0 0 4px",
+            letterSpacing: "0.5px",
+            boxShadow: "0 2px 4px rgba(0,0,0,0.3)",
+            display: "flex",
+            alignItems: "center",
+            gap: 3,
+          }}
+        >
+          <FlaskConical style={{ width: 10, height: 10 }} />
+          DEMO
+        </div>
+      )}
       {children}
     </div>
   );

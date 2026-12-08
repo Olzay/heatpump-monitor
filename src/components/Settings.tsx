@@ -319,7 +319,7 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
         inset: 0,
         background: "rgba(0, 0, 0, 0.8)",
         display: "flex",
-        alignItems: "flex-start",
+        alignItems: "center",
         justifyContent: "center",
         zIndex: 1000,
         padding: 16,
@@ -341,8 +341,6 @@ export default function Settings({ onClose, onSetupComplete }: SettingsProps) {
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
-          marginTop: 16,
-          marginBottom: 16,
         }}
       >
         {/* Header - sticky */}

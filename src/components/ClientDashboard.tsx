@@ -419,41 +419,41 @@ export default function ClientDashboard() {
       <div
         style={{
           position: "fixed",
-          top: isMobile ? 8 : 0,
+          top: isMobile ? 12 : 0,
           right: isMobile ? 8 : 0,
           zIndex: 1001,
-          padding: isMobile ? 0 : 12,
+          padding: isMobile ? 0 : 16,
           display: "flex",
-          gap: 6,
+          gap: isMobile ? 6 : 8,
+          alignItems: "center",
         }}
       >
         <a
           href="https://buymeacoffee.com/olzay"
           target="_blank"
           rel="noopener noreferrer"
-          style={{
-            padding: isMobile ? "6px 8px" : "8px 12px",
-            background: "#FFDD00",
-            border: "none",
-            borderRadius: 8,
-            color: "#000",
-            textDecoration: "none",
-            display: "flex",
+          style={{ 
+            display: "flex", 
             alignItems: "center",
-            gap: 6,
-            fontSize: 12,
-            fontWeight: 600,
+            position: isMobile ? "relative" : undefined,
+            top: isMobile ? 8 : undefined,
           }}
-          title="Buy me a coffee"
         >
-          <span style={{ fontSize: isMobile ? 12 : 14 }}>☕</span>
+          <img
+            src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png"
+            alt="Buy Me A Coffee"
+            style={{
+              height: isMobile ? 28 : 40,
+              width: "auto",
+            }}
+          />
         </a>
 
         <button
           onClick={handleSync}
           disabled={syncing || syncCooldown > 0}
           style={{
-            padding: isMobile ? "6px 8px" : "8px 12px",
+            padding: isMobile ? "6px 8px" : "10px 16px",
             background: syncing || syncCooldown > 0 ? "#1a1a1a" : "#222",
             border: "1px solid #333",
             borderRadius: 8,
@@ -461,9 +461,11 @@ export default function ClientDashboard() {
             cursor: syncing || syncCooldown > 0 ? "not-allowed" : "pointer",
             display: "flex",
             alignItems: "center",
-            gap: 4,
-            fontSize: isMobile ? 11 : 12,
-            minWidth: isMobile ? 0 : 80,
+            gap: isMobile ? 4 : 6,
+            fontSize: isMobile ? 11 : 14,
+            minWidth: isMobile ? 0 : 90,
+            position: isMobile ? "relative" : undefined,
+            top: isMobile ? 8 : undefined,
           }}
           title={
             syncCooldown > 0
@@ -473,8 +475,8 @@ export default function ClientDashboard() {
         >
           <RefreshCw
             style={{
-              width: isMobile ? 12 : 14,
-              height: isMobile ? 12 : 14,
+              width: isMobile ? 12 : 16,
+              height: isMobile ? 12 : 16,
               animation: syncing ? "spin 1s linear infinite" : "none",
             }}
           />
@@ -488,7 +490,7 @@ export default function ClientDashboard() {
         <button
           onClick={() => setShowSettings(true)}
           style={{
-            padding: isMobile ? "6px 8px" : "8px 12px",
+            padding: isMobile ? "6px 8px" : "10px 16px",
             background: "#222",
             border: "1px solid #333",
             borderRadius: 8,
@@ -497,55 +499,18 @@ export default function ClientDashboard() {
             display: "flex",
             alignItems: "center",
             gap: 6,
-            fontSize: 12,
+            fontSize: isMobile ? 11 : 14,
+            position: isMobile ? "relative" : undefined,
+            top: isMobile ? 8 : undefined,
           }}
           title="Settings"
         >
-          <SettingsIcon style={{ width: isMobile ? 12 : 14, height: isMobile ? 12 : 14 }} />
+          <SettingsIcon style={{ width: isMobile ? 12 : 16, height: isMobile ? 12 : 16 }} />
         </button>
       </div>
 
-      {/* Demo Mode Banner */}
-      {usingDummyData && (
-        <div
-          style={{
-            position: "fixed",
-            top: isMobile ? 52 : 60,
-            left: 0,
-            right: 0,
-            zIndex: 1000,
-            background: "linear-gradient(90deg, #f59e0b, #d97706)",
-            padding: "8px 16px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 12,
-            flexWrap: "wrap",
-          }}
-        >
-          <span style={{ color: "#000", fontSize: 13, fontWeight: 500 }}>
-            📊 Demo Mode — Showing sample data
-          </span>
-          <button
-            onClick={() => setShowSettings(true)}
-            style={{
-              padding: "4px 12px",
-              background: "#000",
-              border: "none",
-              borderRadius: 6,
-              color: "#fff",
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            Connect Your Heat Pump
-          </button>
-        </div>
-      )}
-
       {/* Inject data into Dashboard via context or props */}
-      <DashboardWithData data={data} />
+      <DashboardWithData data={data} showDemoBanner={usingDummyData} onOpenSettings={() => setShowSettings(true)} />
 
       {showSettings && <Settings onClose={handleSettingsClose} />}
 
@@ -688,28 +653,27 @@ function WelcomeScreen({ onGetStarted }: { onGetStarted: () => void }) {
           Get Started
         </button>
 
-        <div>
-          <a
-            href="https://buymeacoffee.com/olzay"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "8px 16px",
-              background: "#FFDD00",
-              borderRadius: 8,
-              color: "#000",
-              textDecoration: "none",
-              fontSize: 13,
-              fontWeight: 600,
-            }}
-          >
-            <span style={{ fontSize: 16 }}>☕</span>
-            <span>Buy me a coffee</span>
-          </a>
-        </div>
+        <a
+          href="https://buymeacoffee.com/olzay"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "10px 20px",
+            background: "#FFDD00",
+            borderRadius: 8,
+            color: "#000",
+            textDecoration: "none",
+            fontSize: 14,
+            fontWeight: 600,
+            boxShadow: "0 2px 8px rgba(255, 221, 0, 0.3)",
+          }}
+        >
+          <span style={{ fontSize: 18 }}>☕</span>
+          <span>Buy me a coffee</span>
+        </a>
       </div>
     </div>
   );
@@ -720,7 +684,15 @@ function WelcomeScreen({ onGetStarted }: { onGetStarted: () => void }) {
  * For now, we pass data directly. The original Dashboard fetches its own data,
  * so we need to modify it to accept data as props.
  */
-function DashboardWithData({ data }: { data: ReportData }) {
+function DashboardWithData({ 
+  data, 
+  showDemoBanner, 
+  onOpenSettings 
+}: { 
+  data: ReportData; 
+  showDemoBanner?: boolean;
+  onOpenSettings?: () => void;
+}) {
   // Update the hidden element whenever data changes
   useEffect(() => {
     const el = document.getElementById("client-data");
@@ -737,7 +709,7 @@ function DashboardWithData({ data }: { data: ReportData }) {
         data-report={JSON.stringify(data)}
         style={{ display: "none" }}
       />
-      <Dashboard />
+      <Dashboard showDemoBanner={showDemoBanner} onOpenSettings={onOpenSettings} />
     </>
   );
 }
