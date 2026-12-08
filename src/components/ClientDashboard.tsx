@@ -416,14 +416,12 @@ export default function ClientDashboard() {
       <div
         style={{
           position: "fixed",
-          top: isMobile ? 56 : 0,
-          right: 0,
+          top: isMobile ? 8 : 0,
+          right: isMobile ? 8 : 0,
           zIndex: 1001,
-          padding: isMobile ? "8px 12px" : 12,
+          padding: isMobile ? 0 : 12,
           display: "flex",
-          gap: 8,
-          background: isMobile ? "#111" : "transparent",
-          borderBottomLeftRadius: isMobile ? 8 : 0,
+          gap: 6,
         }}
       >
         <a
@@ -431,7 +429,7 @@ export default function ClientDashboard() {
           target="_blank"
           rel="noopener noreferrer"
           style={{
-            padding: "8px 12px",
+            padding: isMobile ? "6px 8px" : "8px 12px",
             background: "#FFDD00",
             border: "none",
             borderRadius: 8,
@@ -445,14 +443,14 @@ export default function ClientDashboard() {
           }}
           title="Buy me a coffee"
         >
-          <span style={{ fontSize: 14 }}>☕</span>
+          <span style={{ fontSize: isMobile ? 12 : 14 }}>☕</span>
         </a>
 
         <button
           onClick={handleSync}
           disabled={syncing || syncCooldown > 0}
           style={{
-            padding: "8px 12px",
+            padding: isMobile ? "6px 8px" : "8px 12px",
             background: syncing || syncCooldown > 0 ? "#1a1a1a" : "#222",
             border: "1px solid #333",
             borderRadius: 8,
@@ -460,9 +458,9 @@ export default function ClientDashboard() {
             cursor: syncing || syncCooldown > 0 ? "not-allowed" : "pointer",
             display: "flex",
             alignItems: "center",
-            gap: 6,
-            fontSize: 12,
-            minWidth: 80,
+            gap: 4,
+            fontSize: isMobile ? 11 : 12,
+            minWidth: isMobile ? 0 : 80,
           }}
           title={
             syncCooldown > 0
@@ -472,22 +470,22 @@ export default function ClientDashboard() {
         >
           <RefreshCw
             style={{
-              width: 14,
-              height: 14,
+              width: isMobile ? 12 : 14,
+              height: isMobile ? 12 : 14,
               animation: syncing ? "spin 1s linear infinite" : "none",
             }}
           />
-          {syncing
+          {!isMobile && (syncing
             ? "Syncing..."
             : syncCooldown > 0
               ? `Wait ${syncCooldown}s`
-              : "Sync"}
+              : "Sync")}
         </button>
 
         <button
           onClick={() => setShowSettings(true)}
           style={{
-            padding: "8px 12px",
+            padding: isMobile ? "6px 8px" : "8px 12px",
             background: "#222",
             border: "1px solid #333",
             borderRadius: 8,
@@ -500,7 +498,7 @@ export default function ClientDashboard() {
           }}
           title="Settings"
         >
-          <SettingsIcon style={{ width: 14, height: 14 }} />
+          <SettingsIcon style={{ width: isMobile ? 12 : 14, height: isMobile ? 12 : 14 }} />
         </button>
       </div>
 
