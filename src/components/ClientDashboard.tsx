@@ -4,9 +4,6 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import {
   RefreshCw,
   Settings as SettingsIcon,
-  Flame,
-  Wifi,
-  WifiOff,
 } from "lucide-react";
 import Dashboard from "./Dashboard";
 import Settings from "./Settings";
@@ -63,11 +60,7 @@ export default function ClientDashboard() {
     return () => clearTimeout(timer);
   }, [syncCooldown]);
 
-  // Check if we're in dev mode (localhost)
-  const isDevMode = typeof window !== "undefined" && 
-    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
-
-  // Dummy data for dev mode
+  // Dummy data for demo mode
   const dummyData: ReportData = {
     monthly: [
       { month: "2024-10", heating: 320, dhw: 45, hdd: 180, heating_per_hdd: 1.78, avg_temp: 12 },
@@ -148,23 +141,18 @@ export default function ClientDashboard() {
       // Small delay to ensure localStorage is available
       await new Promise((resolve) => setTimeout(resolve, 100));
 
-      // Dev mode: always show dashboard with dummy data
-      if (isDevMode && !isSetupComplete()) {
-        console.log("[Dev Mode] Showing dashboard with dummy data");
+      // If setup isn't complete, show dashboard with dummy data
+      if (!isSetupComplete()) {
+        console.log("[Demo Mode] Showing dashboard with dummy data");
         setData(dummyData);
         setUsingDummyData(true);
         setMode("dashboard");
         return;
       }
 
-      if (!isSetupComplete()) {
-        setMode("setup");
-        setShowSettings(true);
-      } else {
-        // Load data from IndexedDB
-        setUsingDummyData(false);
-        await loadData();
-      }
+      // Setup is complete - load real data from IndexedDB
+      setUsingDummyData(false);
+      await loadData();
     };
 
     checkSetup();
@@ -312,11 +300,6 @@ export default function ClientDashboard() {
       loadData();
     }
   };
-
-  // Setup mode - show welcome screen
-  if (mode === "setup" && !showSettings) {
-    return <WelcomeScreen onGetStarted={() => setShowSettings(true)} />;
-  }
 
   // Loading mode
   if (mode === "loading") {
@@ -525,157 +508,6 @@ export default function ClientDashboard() {
         }
       `}</style>
     </>
-  );
-}
-
-function WelcomeScreen({ onGetStarted }: { onGetStarted: () => void }) {
-  return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "#0a0a0a",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 20,
-      }}
-    >
-      <div
-        style={{
-          maxWidth: 500,
-          textAlign: "center",
-        }}
-      >
-        <div
-          style={{
-            width: 80,
-            height: 80,
-            background: "linear-gradient(135deg, #f97316, #ea580c)",
-            borderRadius: 20,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            margin: "0 auto 24px",
-          }}
-        >
-          <Flame style={{ width: 40, height: 40, color: "#fff" }} />
-        </div>
-
-        <h1 style={{ color: "#fff", fontSize: 28, margin: "0 0 12px 0" }}>
-          Heat Pump Monitor
-        </h1>
-        <p
-          style={{
-            color: "#888",
-            fontSize: 16,
-            margin: "0 0 32px 0",
-            lineHeight: 1.6,
-          }}
-        >
-          Track your Daikin Altherma heat pump's energy usage, temperatures, and
-          efficiency — all in your browser.
-        </p>
-
-        <div
-          style={{
-            background: "#111",
-            border: "1px solid #333",
-            borderRadius: 12,
-            padding: 24,
-            marginBottom: 24,
-            textAlign: "left",
-          }}
-        >
-          <h3 style={{ color: "#fff", margin: "0 0 16px 0", fontSize: 16 }}>
-            Before you start, you'll need:
-          </h3>
-          <ul
-            style={{
-              color: "#888",
-              margin: 0,
-              padding: "0 0 0 20px",
-              lineHeight: 1.8,
-            }}
-          >
-            <li>A Daikin Onecta account with a registered heat pump</li>
-            <li>
-              API credentials from the{" "}
-              <a
-                href="https://developer.cloud.daikineurope.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: "#3b82f6" }}
-              >
-                Daikin Developer Portal
-              </a>
-            </li>
-          </ul>
-        </div>
-
-        <div
-          style={{
-            background: "rgba(34, 197, 94, 0.1)",
-            border: "1px solid rgba(34, 197, 94, 0.3)",
-            borderRadius: 12,
-            padding: 16,
-            marginBottom: 32,
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              justifyContent: "center",
-            }}
-          >
-            <WifiOff style={{ width: 20, height: 20, color: "#22c55e" }} />
-            <span style={{ color: "#22c55e", fontSize: 14 }}>
-              Your data stays on your device. Nothing is stored on our servers.
-            </span>
-          </div>
-        </div>
-
-        <button
-          onClick={onGetStarted}
-          style={{
-            padding: "14px 32px",
-            background: "linear-gradient(135deg, #f97316, #ea580c)",
-            border: "none",
-            borderRadius: 10,
-            color: "#fff",
-            fontSize: 16,
-            fontWeight: 600,
-            cursor: "pointer",
-            marginBottom: 24,
-          }}
-        >
-          Get Started
-        </button>
-
-        <a
-          href="https://buymeacoffee.com/olzay"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "10px 20px",
-            background: "#FFDD00",
-            borderRadius: 8,
-            color: "#000",
-            textDecoration: "none",
-            fontSize: 14,
-            fontWeight: 600,
-            boxShadow: "0 2px 8px rgba(255, 221, 0, 0.3)",
-          }}
-        >
-          <span style={{ fontSize: 18 }}>☕</span>
-          <span>Buy me a coffee</span>
-        </a>
-      </div>
-    </div>
   );
 }
 
