@@ -62,11 +62,98 @@ export default function ClientDashboard() {
     return () => clearTimeout(timer);
   }, [syncCooldown]);
 
+  // Check if we're in dev mode (localhost)
+  const isDevMode = typeof window !== "undefined" && 
+    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+
+  // Dummy data for dev mode
+  const dummyData: ReportData = {
+    monthly: [
+      { month: "2024-10", heating: 320, dhw: 45, hdd: 180, heating_per_hdd: 1.78, avg_temp: 12 },
+      { month: "2024-11", heating: 480, dhw: 52, hdd: 280, heating_per_hdd: 1.71, avg_temp: 8 },
+      { month: "2024-12", heating: 620, dhw: 58, hdd: 350, heating_per_hdd: 1.77, avg_temp: 5 },
+    ],
+    daily: Array.from({ length: 14 }, (_, i) => {
+      const date = new Date();
+      date.setDate(date.getDate() - (13 - i));
+      return {
+        date: date.toISOString().slice(0, 10),
+        heating: Math.round((15 + Math.random() * 20) * 10) / 10,
+        dhw: Math.round((1.5 + Math.random() * 1) * 10) / 10,
+        mean_outdoor_c: Math.round((3 + Math.random() * 8) * 10) / 10,
+        hdd: Math.round((10 + Math.random() * 5) * 10) / 10,
+        heating_per_hdd: Math.round((1.5 + Math.random() * 0.5) * 100) / 100,
+      };
+    }),
+    current: {
+      ts: new Date().toISOString(),
+      outdoor_c: 6.5,
+      leaving_water_c: 38,
+      room_c: 20.5,
+      tank_c: 48,
+      room_setpoint: 21,
+      dhw_setpoint: 50,
+      climate_on: "on",
+      dhw_on: "off",
+    },
+    readings: Array.from({ length: 48 }, (_, i) => {
+      const date = new Date();
+      date.setHours(date.getHours() - (47 - i));
+      return {
+        ts: date.toISOString(),
+        outdoor_c: Math.round((4 + Math.random() * 6) * 10) / 10,
+        room_c: Math.round((19.5 + Math.random() * 2) * 10) / 10,
+        tank_c: Math.round((45 + Math.random() * 8) * 10) / 10,
+        leaving_water_c: Math.round((35 + Math.random() * 10) * 10) / 10,
+      };
+    }),
+    dailyTemps: Array.from({ length: 14 }, (_, i) => {
+      const date = new Date();
+      date.setDate(date.getDate() - (13 - i));
+      return {
+        date: date.toISOString().slice(0, 10),
+        avg_outdoor: Math.round((5 + Math.random() * 5) * 10) / 10,
+        min_outdoor: Math.round((1 + Math.random() * 3) * 10) / 10,
+        max_outdoor: Math.round((8 + Math.random() * 5) * 10) / 10,
+        avg_flow: Math.round((36 + Math.random() * 6) * 10) / 10,
+        max_flow: Math.round((42 + Math.random() * 5) * 10) / 10,
+        avg_room: Math.round((20 + Math.random() * 1) * 10) / 10,
+      };
+    }),
+    hourlyTemps: Array.from({ length: 48 }, (_, i) => {
+      const date = new Date();
+      date.setHours(date.getHours() - (47 - i));
+      return {
+        ts: date.toISOString(),
+        outdoor: Math.round((4 + Math.random() * 6) * 10) / 10,
+        flow: Math.round((35 + Math.random() * 10) * 10) / 10,
+        room: Math.round((19.5 + Math.random() * 2) * 10) / 10,
+        roomSetpoint: 21,
+      };
+    }),
+    stats: {
+      totalHeating: 1420,
+      totalDHW: 155,
+      lastReading: new Date().toISOString(),
+      lastWeather: new Date().toISOString(),
+      oldestReading: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
+      readingCount: 2880,
+    },
+  };
+
   // Check setup status on mount
   useEffect(() => {
     const checkSetup = async () => {
       // Small delay to ensure localStorage is available
       await new Promise((resolve) => setTimeout(resolve, 100));
+
+      // Dev mode: always show dashboard with dummy data
+      if (isDevMode) {
+        console.log("[Dev Mode] Showing dashboard with dummy data");
+        setData(dummyData);
+        setMode("dashboard");
+        return;
+      }
 
       if (!isSetupComplete()) {
         setMode("setup");
@@ -78,6 +165,7 @@ export default function ClientDashboard() {
     };
 
     checkSetup();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadData = useCallback(async () => {
