@@ -32,6 +32,7 @@ type Mode = "setup" | "loading" | "dashboard" | "error";
 export default function ClientDashboard() {
   const [mode, setMode] = useState<Mode>("loading");
   const [showSettings, setShowSettings] = useState(false);
+  const [usingDummyData, setUsingDummyData] = useState(false);
   const isMobile = useIsMobile();
   const [data, setData] = useState<ReportData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -148,9 +149,10 @@ export default function ClientDashboard() {
       await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Dev mode: always show dashboard with dummy data
-      if (isDevMode) {
+      if (isDevMode && !isSetupComplete()) {
         console.log("[Dev Mode] Showing dashboard with dummy data");
         setData(dummyData);
+        setUsingDummyData(true);
         setMode("dashboard");
         return;
       }
@@ -160,6 +162,7 @@ export default function ClientDashboard() {
         setShowSettings(true);
       } else {
         // Load data from IndexedDB
+        setUsingDummyData(false);
         await loadData();
       }
     };
@@ -501,6 +504,45 @@ export default function ClientDashboard() {
           <SettingsIcon style={{ width: isMobile ? 12 : 14, height: isMobile ? 12 : 14 }} />
         </button>
       </div>
+
+      {/* Demo Mode Banner */}
+      {usingDummyData && (
+        <div
+          style={{
+            position: "fixed",
+            top: isMobile ? 52 : 60,
+            left: 0,
+            right: 0,
+            zIndex: 1000,
+            background: "linear-gradient(90deg, #f59e0b, #d97706)",
+            padding: "8px 16px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 12,
+            flexWrap: "wrap",
+          }}
+        >
+          <span style={{ color: "#000", fontSize: 13, fontWeight: 500 }}>
+            📊 Demo Mode — Showing sample data
+          </span>
+          <button
+            onClick={() => setShowSettings(true)}
+            style={{
+              padding: "4px 12px",
+              background: "#000",
+              border: "none",
+              borderRadius: 6,
+              color: "#fff",
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Connect Your Heat Pump
+          </button>
+        </div>
+      )}
 
       {/* Inject data into Dashboard via context or props */}
       <DashboardWithData data={data} />
